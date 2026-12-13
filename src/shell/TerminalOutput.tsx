@@ -17,7 +17,7 @@ function SegmentView({ segment }: { segment: OutputSegment }) {
   const tone =
     segment.tone === 'error'
       ? 'text-red-300'
-      : segment.tone === 'accent'
+      : segment.tone === 'accent' || segment.tone === 'art'
         ? 'text-accent'
         : segment.tone === 'muted'
           ? 'text-text-secondary'
@@ -34,8 +34,15 @@ function LineView({ line }: { line: OutputLine }) {
       </div>
     )
   }
+
+  const isArt = line.segments?.some((s) => s.type === 'text' && s.tone === 'art')
+
   return (
-    <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap">
+    <div
+      className={`font-mono whitespace-pre ${
+        isArt ? 'text-[10px] leading-[1.15] tracking-tight sm:text-xs sm:leading-[1.2]' : 'text-sm leading-relaxed whitespace-pre-wrap'
+      }`}
+    >
       {(line.segments ?? []).map((seg, i) => (
         <SegmentView key={i} segment={seg} />
       ))}
@@ -56,7 +63,7 @@ export function TerminalOutput({ className = '', maxLines, compact }: Props) {
 
   return (
     <div
-      className={`space-y-1 select-text ${compact ? '' : 'min-h-[4.5rem]'} ${className}`}
+      className={`space-y-0.5 select-text ${compact ? '' : 'min-h-[4.5rem]'} ${className}`}
       aria-live="polite"
       role="log"
     >

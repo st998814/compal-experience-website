@@ -15,9 +15,10 @@ import {
   resolveCd,
   resolveInspect,
 } from './fs'
+import { buildWelcomeBanner } from './welcomeArt'
 
 export type OutputSegment =
-  | { type: 'text'; text: string; tone?: 'muted' | 'accent' | 'error' | 'default' }
+  | { type: 'text'; text: string; tone?: 'muted' | 'accent' | 'error' | 'default' | 'art' }
   | { type: 'link'; text: string; action: ShellAction }
 
 export type OutputLine = {
@@ -73,6 +74,26 @@ function entrySegments(entries: FsEntry[]): OutputSegment[][] {
   ])
 }
 
+function preferCompactBanner(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(max-width: 640px)').matches
+}
+
+/** Shared welcome output — initial boot and `welcome` command. */
+export function welcomeOutput(): OutputSegment[][] {
+  const art = buildWelcomeBanner(preferCompactBanner())
+  return [
+    ...art.map((line) => textLine(line, 'art')),
+    textLine(''),
+    textLine(`${profile.name} — System Validation Portfolio`, 'accent'),
+    textLine(`${profile.position} · ${profile.company} · ${profile.period}`, 'muted'),
+    textLine(profile.education, 'muted'),
+    textLine(''),
+    textLine(WELCOME_TIP, 'muted'),
+    textLine('Type welcome anytime to redraw this banner.', 'muted'),
+  ]
+}
+
 export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult {
   const trimmed = raw.trim()
   if (!trimmed) return { lines: [] }
@@ -87,6 +108,7 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
         lines: [
           textLine('Available commands', 'accent'),
           textLine('  help              Show this list'),
+          textLine('  welcome           Show the banner + ASCII portrait'),
           textLine('  ls [path]         List directory entries'),
           textLine('  cd [path]         Change working directory'),
           textLine('  pwd               Print working directory'),
@@ -104,16 +126,19 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
           textLine('  career · experience · cases'),
           textLine(''),
           textLine('Examples', 'accent'),
+          textLine('  welcome'),
           textLine('  cd ~/career'),
           textLine('  ls'),
           textLine('  cat direction.md'),
-          textLine('  cat ~/domains/overview.md'),
           textLine('  inspect ssd'),
           textLine('  startx'),
           textLine(''),
           textLine('Tip: Tab completes commands and paths. ↑/↓ recall history.', 'muted'),
         ],
       }
+
+    case 'welcome':
+      return { lines: welcomeOutput() }
 
     case 'pwd':
       return { lines: [textLine(pathOf(cwd))] }

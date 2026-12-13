@@ -390,6 +390,7 @@ export function cdTip(dir: DirId): string {
 
 export const COMMAND_NAMES = [
   'help',
+  'welcome',
   'ls',
   'cd',
   'pwd',
@@ -416,6 +417,7 @@ export function tabComplete(input: string, cwd: DirId): string | null {
         'pwd',
         'whoami',
         'help',
+        'welcome',
         'clear',
         'startx',
         'exit',

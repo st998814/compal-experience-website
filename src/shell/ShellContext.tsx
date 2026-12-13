@@ -10,7 +10,6 @@ import {
 } from 'react'
 import { hardwareComponents } from '../data/hardware'
 import { caseStudies } from '../data/cases'
-import { profile } from '../data/profile'
 import {
   type CommandResult,
   type OutputLine,
@@ -19,9 +18,9 @@ import {
   type UiMode,
   PROMPT_HOST,
   PROMPT_USER,
-  WELCOME_TIP,
   nextLineId,
   runCommand,
+  welcomeOutput,
 } from './commands'
 import { type DirId, pathOf, tabComplete } from './fs'
 
@@ -50,23 +49,11 @@ type ShellContextValue = {
 const ShellContext = createContext<ShellContextValue | null>(null)
 
 function buildWelcomeLines(): OutputLine[] {
-  return [
-    {
-      id: nextLineId(),
-      kind: 'output',
-      segments: [{ type: 'text', text: `${profile.name} — System Validation Portfolio`, tone: 'accent' }],
-    },
-    {
-      id: nextLineId(),
-      kind: 'output',
-      segments: [{ type: 'text', text: WELCOME_TIP, tone: 'muted' }],
-    },
-    {
-      id: nextLineId(),
-      kind: 'output',
-      segments: [{ type: 'text', text: '', tone: 'muted' }],
-    },
-  ]
+  return welcomeOutput().map((segments) => ({
+    id: nextLineId(),
+    kind: 'output' as const,
+    segments,
+  }))
 }
 
 const SECTION_ORDER = [
