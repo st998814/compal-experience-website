@@ -32,9 +32,9 @@ export function Domains() {
           {experienceDomains.map((domain, i) => {
             const Icon = domainIconMap[domain.id as keyof typeof domainIconMap]
             const open = openId === domain.id
-            const delay = desktopStagger && !reduce ? i * 0.05 : 0
+            const delay = desktopStagger && !reduce ? Math.min(i, 3) * 0.04 : 0
             return (
-              <Reveal key={domain.id} delay={delay} y={12}>
+              <Reveal key={domain.id} delay={delay} y={10}>
                 <article
                   className={`panel-interactive rounded-xl border bg-surface/55 ${
                     open ? 'border-accent/45 panel-glow' : 'border-border'

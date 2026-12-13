@@ -5,75 +5,79 @@ import { SectionHeading } from './SectionHeading'
 import { Reveal } from './Reveal'
 
 type HotspotMeta = {
-  /** Anchor on the component (percent of image) */
   x: number
   y: number
-  /** Label anchor */
   lx: number
   ly: number
-  /** Approximate silhouette polygon in viewBox 0–100 */
-  outline: string
+  /** Closed path in viewBox 0–100 for pathLength draw */
+  path: string
+  /** Compact parts use a thin frame + short leader */
+  compact?: boolean
 }
 
-/** Positions calibrated to public/illustrations/notebook-exploded.jpg */
+/** Calibrated to public/illustrations/notebook-exploded.jpg — shared with labels/hotspots. */
 const hotspotMeta: Record<string, HotspotMeta> = {
   'cpu-gpu': {
     x: 47,
     y: 45,
     lx: 18,
     ly: 28,
-    outline: '42,40 54,40 54,50 42,50',
+    path: 'M41.5 39.5 H54.5 V50.5 H41.5 Z',
   },
   ram: {
     x: 52,
     y: 55,
-    lx: 72,
+    lx: 74,
     ly: 28,
-    outline: '46,52 60,50 61,58 47,60',
+    path: 'M45.5 51.5 L60.5 49.5 L61.8 58.2 L46.8 60.2 Z',
   },
   ssd: {
     x: 30,
     y: 50,
     lx: 10,
     ly: 52,
-    outline: '24,46 38,44 40,52 26,54',
+    path: 'M23.5 45.8 L38.2 43.5 L40.4 52.2 L25.6 54.5 Z',
   },
   bios: {
     x: 57,
     y: 49,
     lx: 78,
     ly: 42,
-    outline: '54,46 61,45 62,51 55,52',
+    path: 'M53.8 45.5 H61.5 V52.2 H53.8 Z',
+    compact: true,
   },
   network: {
     x: 70,
     y: 48,
     lx: 88,
     ly: 36,
-    outline: '65,44 76,43 77,53 66,54',
+    path: 'M64.5 43.5 H76.8 V53.8 H64.5 Z',
   },
   io: {
     x: 90,
     y: 52,
     lx: 96,
-    ly: 62,
-    outline: '86,46 94,46 94,60 86,60',
+    ly: 64,
+    path: 'M86.2 45.5 H94.2 V61 H86.2 Z',
+    compact: true,
   },
   power: {
     x: 32,
     y: 74,
     lx: 12,
     ly: 78,
-    outline: '18,64 48,62 50,86 16,88',
+    path: 'M17.5 63.5 L48.5 61.5 L50.5 86.5 L15.5 88.5 Z',
   },
 }
 
 function DetailPanel({
   component,
   titleRef,
+  reduce,
 }: {
   component: (typeof hardwareComponents)[number]
   titleRef?: React.RefObject<HTMLHeadingElement | null>
+  reduce: boolean | null
 }) {
   return (
     <div className="space-y-4">
@@ -82,7 +86,12 @@ function DetailPanel({
       </h3>
       <p className="text-sm leading-relaxed text-text-secondary sm:text-base">{component.summary}</p>
 
-      <div>
+      <motion.div
+        key={`did-${component.id}`}
+        initial={reduce ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22 }}
+      >
         <h4 className="font-mono text-xs tracking-wider text-accent uppercase">What I did</h4>
         <ul className="mt-2 space-y-2">
           {component.whatIDid.map((item) => (
@@ -92,7 +101,7 @@ function DetailPanel({
             </li>
           ))}
         </ul>
-      </div>
+      </motion.div>
 
       <div>
         <h4 className="font-mono text-xs tracking-wider text-text-secondary uppercase">
@@ -120,7 +129,6 @@ export function HardwareExplorer() {
   const titleRef = useRef<HTMLHeadingElement | null>(null)
   const mobileDetailRef = useRef<HTMLDivElement | null>(null)
   const outlineId = useId()
-
   const selectionMounted = useRef(false)
 
   useEffect(() => {
@@ -137,6 +145,8 @@ export function HardwareExplorer() {
 
   const select = (id: string) => setActiveId(id)
 
+  const meta = activeId ? hotspotMeta[activeId] : null
+
   return (
     <section id="hardware" className="section-wash scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
@@ -147,8 +157,8 @@ export function HardwareExplorer() {
         />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start lg:gap-8">
-          {/* Image + hotspots fade as one aligned group */}
-          <Reveal y={12}>
+          {/* Image + hotspots + SVG as one aligned group */}
+          <Reveal y={14}>
             <div>
               <div className="overflow-hidden rounded-xl border border-border bg-[#0B1220]">
                 <div className="relative aspect-[16/9] w-full">
@@ -163,14 +173,14 @@ export function HardwareExplorer() {
                   />
 
                   <svg
-                    className="absolute inset-0 h-full w-full"
+                    className="pointer-events-none absolute inset-0 h-full w-full"
                     viewBox="0 0 100 100"
                     preserveAspectRatio="none"
                     aria-hidden
                   >
                     <defs>
-                      <filter id={`${outlineId}-glow`} x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="0.35" result="b" />
+                      <filter id={`${outlineId}-glow`} x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="0.25" result="b" />
                         <feMerge>
                           <feMergeNode in="b" />
                           <feMergeNode in="SourceGraphic" />
@@ -183,35 +193,43 @@ export function HardwareExplorer() {
                       if (!m) return null
                       const selected = c.id === activeId
                       return (
-                        <g key={`line-${c.id}`}>
-                          <line
-                            x1={m.x}
-                            y1={m.y}
-                            x2={m.lx}
-                            y2={m.ly}
-                            stroke={selected ? '#5EEAD4' : '#94A3B8'}
-                            strokeWidth={selected ? 0.35 : 0.25}
-                            vectorEffect="non-scaling-stroke"
-                            opacity={selected ? 0.95 : 0.55}
-                          />
-                        </g>
+                        <line
+                          key={`lead-${c.id}`}
+                          x1={m.x}
+                          y1={m.y}
+                          x2={m.lx}
+                          y2={m.ly}
+                          stroke={selected ? '#5EEAD4' : '#94A3B8'}
+                          strokeWidth={selected ? 0.35 : 0.22}
+                          vectorEffect="non-scaling-stroke"
+                          opacity={selected ? 0.95 : 0.45}
+                        />
                       )
                     })}
 
-                    <AnimatePresence>
-                      {activeId && hotspotMeta[activeId] ? (
-                        <motion.polygon
+                    <AnimatePresence mode="wait">
+                      {meta ? (
+                        <motion.path
                           key={activeId}
-                          points={hotspotMeta[activeId].outline}
-                          fill="rgba(94,234,212,0.08)"
+                          d={meta.path}
+                          fill={reduce ? 'rgba(94,234,212,0.06)' : 'rgba(94,234,212,0.07)'}
                           stroke="#5EEAD4"
-                          strokeWidth={0.55}
+                          strokeWidth={meta.compact ? 0.45 : 0.55}
                           vectorEffect="non-scaling-stroke"
                           filter={reduce ? undefined : `url(#${outlineId}-glow)`}
-                          initial={reduce ? false : { opacity: 0 }}
-                          animate={{ opacity: 1 }}
+                          initial={
+                            reduce
+                              ? false
+                              : { pathLength: 0, opacity: 1 }
+                          }
+                          animate={{ pathLength: 1, opacity: 1 }}
                           exit={reduce ? undefined : { opacity: 0 }}
-                          transition={{ duration: reduce ? 0 : 0.2 }}
+                          transition={
+                            reduce
+                              ? { duration: 0 }
+                              : { pathLength: { duration: 0.25, ease: 'easeOut' }, opacity: { duration: 0.15 } }
+                          }
+                          style={{ fillOpacity: 1 }}
                         />
                       ) : null}
                     </AnimatePresence>
@@ -274,12 +292,12 @@ export function HardwareExplorer() {
                     {active ? (
                       <motion.div
                         key={active.id}
-                        initial={reduce ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
+                        initial={reduce ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
                         exit={reduce ? undefined : { opacity: 0 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <DetailPanel component={active} titleRef={titleRef} />
+                        <DetailPanel component={active} titleRef={titleRef} reduce={reduce} />
                       </motion.div>
                     ) : null}
                   </AnimatePresence>
@@ -288,8 +306,7 @@ export function HardwareExplorer() {
             </div>
           </Reveal>
 
-          {/* Desktop detail — slight delay after image group */}
-          <Reveal delay={0.06} y={12} className="hidden lg:block">
+          <Reveal delay={0.06} y={14} className="hidden lg:block">
             <div
               className="min-h-[22rem] rounded-xl border border-border bg-surface p-5 sm:p-6 panel-glow"
               aria-live="polite"
@@ -298,12 +315,12 @@ export function HardwareExplorer() {
                 {active ? (
                   <motion.div
                     key={active.id}
-                    initial={reduce ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={reduce ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
                     exit={reduce ? undefined : { opacity: 0 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <DetailPanel component={active} />
+                    <DetailPanel component={active} reduce={reduce} />
                   </motion.div>
                 ) : null}
               </AnimatePresence>

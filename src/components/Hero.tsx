@@ -1,10 +1,28 @@
+import { useRef } from 'react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { hero } from '../data/profile'
 
-/** Hero is readable immediately — no entrance wait. */
+/** Hero copy is readable immediately; grid softly fades only while leaving the hero. */
 export function Hero() {
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const reduce = useReducedMotion()
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  })
+  const gridOpacity = useTransform(scrollYProgress, [0, 0.85], [0.7, 0])
+
   return (
-    <section id="top" className="relative overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20">
-      <div className="pointer-events-none absolute inset-0 circuit-bg opacity-70" aria-hidden />
+    <section
+      id="top"
+      ref={sectionRef}
+      className="relative overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20"
+    >
+      <motion.div
+        className="pointer-events-none absolute inset-0 circuit-bg"
+        style={{ opacity: reduce ? 0.7 : gridOpacity }}
+        aria-hidden
+      />
       <div
         className="pointer-events-none absolute -top-20 right-[-12%] h-[22rem] w-[22rem] rounded-full bg-accent/[0.05] blur-3xl"
         aria-hidden

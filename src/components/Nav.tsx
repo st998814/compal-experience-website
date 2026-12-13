@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
+import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react'
 import { navItems } from '../data/motivation'
 
 export function Nav() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const reduce = useReducedMotion()
+  const { scrollYProgress } = useScroll()
+  // Light spring so the bar tracks scroll closely (including scroll-up).
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: reduce ? 500 : 320,
+    damping: reduce ? 50 : 36,
+    mass: 0.15,
+  })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -63,6 +72,13 @@ export function Nav() {
           </div>
         </div>
       ) : null}
+
+      {/* Reading progress — 2px teal, fills L→R with page scroll */}
+      <motion.div
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent"
+        style={{ scaleX: reduce ? scrollYProgress : scaleX }}
+        aria-hidden
+      />
     </nav>
   )
 }

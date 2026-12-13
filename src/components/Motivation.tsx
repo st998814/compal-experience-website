@@ -7,7 +7,7 @@ export function Motivation() {
   return (
     <section id="motivation" className="scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Reveal y={12}>
+        <Reveal y={10}>
           <div>
             <SectionHeading animate={false} eyebrow="Section 05" title={motivation.title} />
 
