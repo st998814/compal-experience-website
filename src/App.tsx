@@ -4,7 +4,6 @@ import { HardwareExplorer } from './components/HardwareExplorer'
 import { Domains } from './components/Domains'
 import { CaseStudies } from './components/CaseStudies'
 import { Motivation } from './components/Motivation'
-import { Closing } from './components/Closing'
 import { Footer } from './components/Footer'
 
 export default function App() {
@@ -19,7 +18,6 @@ export default function App() {
           <Domains />
           <CaseStudies />
           <Motivation />
-          <Closing />
         </main>
         <Footer />
       </div>

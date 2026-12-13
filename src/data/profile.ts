@@ -21,11 +21,5 @@ export const hero = {
   ],
 } as const
 
-export const closing = {
-  headline: 'Built on Engineering Experience. Ready for Infrastructure Operations.',
-  summary:
-    'Three years of system-level validation at Compal Electronics built disciplined habits around configuration control, provisioning, fault isolation and engineering collaboration. Those habits transfer to data centre operations — and I am ready to apply them at Ezisight.',
-} as const
-
 export const footerDisclosure =
   'Technical illustrations are generated representations of professional engineering activities and are not original workplace photographs.'
