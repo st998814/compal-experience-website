@@ -404,55 +404,144 @@ export const COMMAND_NAMES = [
   'exit',
 ] as const
 
-export function tabComplete(input: string, cwd: DirId): string | null {
+function longestCommonPrefix(values: string[]): string {
+  if (values.length === 0) return ''
+  let prefix = values[0] ?? ''
+  for (const value of values.slice(1)) {
+    while (!value.startsWith(prefix)) {
+      prefix = prefix.slice(0, -1)
+      if (!prefix) return ''
+    }
+  }
+  return prefix
+}
+
+export type CompletionResult = {
+  /** Full input after accepting the suggestion */
+  completed: string
+  /** Trailing text shown as a ghost indicator after the caret */
+  ghost: string
+  /** How many candidates share this completion */
+  matchCount: number
+}
+
+/**
+ * Live autocomplete preview + Tab target.
+ * Returns null when there is nothing useful to suggest.
+ */
+export function getCompletion(input: string, cwd: DirId): CompletionResult | null {
+  if (!input.trim()) return null
+
   const parts = input.split(/\s+/)
   const endsWithSpace = /\s$/.test(input)
 
   if (parts.length === 1 && !endsWithSpace) {
     const partial = parts[0] ?? ''
+    if (!partial) return null
     const matches = COMMAND_NAMES.filter((c) => c.startsWith(partial))
+    if (matches.length === 0) return null
+    const alone = new Set([
+      'pwd',
+      'whoami',
+      'help',
+      'clear',
+      'gui',
+      'exit',
+      'career',
+      'experience',
+      'cases',
+    ])
     if (matches.length === 1) {
-      const alone = new Set([
-        'pwd',
-        'whoami',
-        'help',
-        'clear',
-        'gui',
-        'exit',
-        'career',
-        'experience',
-        'cases',
-      ])
-      return matches[0] + (alone.has(matches[0]) ? '' : ' ')
+      const completed = matches[0] + (alone.has(matches[0]) ? '' : ' ')
+      if (completed === input) return null
+      return {
+        completed,
+        ghost: completed.slice(input.length),
+        matchCount: 1,
+      }
     }
-    return null
+    const common = longestCommonPrefix([...matches])
+    if (common.length <= partial.length) return null
+    return {
+      completed: common,
+      ghost: common.slice(partial.length),
+      matchCount: matches.length,
+    }
   }
 
   const cmd = parts[0]
   const partial = endsWithSpace ? '' : (parts[parts.length - 1] ?? '')
   const prefix = endsWithSpace ? input : input.slice(0, input.length - partial.length)
 
+  // Empty partial after space — no ghost until the user starts typing the argument.
+  if (!partial) return null
+
   if (cmd === 'cd' || cmd === 'ls' || cmd === 'cat') {
     const candidates = completionCandidates(cwd)
-    const matches = candidates.filter((c) => c.startsWith(partial))
-    if (matches.length === 1) return prefix + matches[0]
-    return null
+    // Prefer local filenames over absolute paths when both match.
+    const local = filesForDir(cwd)
+      .map((f) => f.name)
+      .filter((c) => c.startsWith(partial))
+    const matches = (local.length > 0 ? local : candidates.filter((c) => c.startsWith(partial))).sort(
+      (a, b) => a.length - b.length || a.localeCompare(b),
+    )
+    if (matches.length === 0) return null
+    if (matches.length === 1) {
+      const completed = prefix + matches[0]
+      if (completed === input) return null
+      return {
+        completed,
+        ghost: completed.slice(input.length),
+        matchCount: 1,
+      }
+    }
+    const common = longestCommonPrefix(matches)
+    if (common.length <= partial.length) return null
+    const completed = prefix + common
+    return {
+      completed,
+      ghost: completed.slice(input.length),
+      matchCount: matches.length,
+    }
   }
 
   if (cmd === 'inspect') {
-    const names = hardwareComponents.flatMap((c) => [
-      aliasKey(c.shortLabel),
-      c.id,
-      HARDWARE_FILE_NAMES[c.id]?.replace(/\.md$/, '') ?? '',
-    ])
-    const matches = [...new Set(names.filter(Boolean))].filter((c) =>
-      c.startsWith(aliasKey(partial)),
-    )
-    if (matches.length === 1) return prefix + matches[0]
-    return null
+    const names = [
+      ...new Set(
+        hardwareComponents.flatMap((c) =>
+          [aliasKey(c.shortLabel), c.id, HARDWARE_FILE_NAMES[c.id]?.replace(/\.md$/, '') ?? ''].filter(
+            Boolean,
+          ),
+        ),
+      ),
+    ]
+    const key = aliasKey(partial)
+    const matches = names.filter((c) => c.startsWith(key)).sort()
+    if (matches.length === 0) return null
+    if (matches.length === 1) {
+      const completed = prefix + matches[0]
+      if (completed === input) return null
+      return {
+        completed,
+        ghost: completed.slice(input.length),
+        matchCount: 1,
+      }
+    }
+    const common = longestCommonPrefix(matches)
+    if (common.length <= key.length) return null
+    const completed = prefix + common
+    return {
+      completed,
+      ghost: completed.slice(input.length),
+      matchCount: matches.length,
+    }
   }
 
   return null
+}
+
+export function tabComplete(input: string, cwd: DirId): string | null {
+  return getCompletion(input, cwd)?.completed ?? null
 }
 
 /** Shortcut: engineering experience summary from shared profile + domains data. */

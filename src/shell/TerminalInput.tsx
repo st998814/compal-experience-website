@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -8,6 +9,7 @@ import {
   type RefObject,
 } from 'react'
 import { formatPrompt, useShell } from './ShellContext'
+import { getCompletion } from './fs'
 
 type Props = {
   id?: string
@@ -18,7 +20,7 @@ type Props = {
 }
 
 export function TerminalInput({ id, className = '', autoFocus, primary, inputRef }: Props) {
-  const { promptPath, execute, complete, history, registerInputFocus } = useShell()
+  const { promptPath, execute, history, registerInputFocus, cwd } = useShell()
   const [value, setValue] = useState('')
   const [histIdx, setHistIdx] = useState<number | null>(null)
   const localRef = useRef<HTMLInputElement | null>(null)
@@ -26,11 +28,22 @@ export function TerminalInput({ id, className = '', autoFocus, primary, inputRef
   const reactId = useId()
   const inputId = id ?? reactId
 
+  const suggestion = useMemo(() => getCompletion(value, cwd), [value, cwd])
+  const ghost = suggestion?.ghost ?? ''
+  const showGhost = ghost.length > 0
+
   useEffect(() => {
     if (!primary) return
     registerInputFocus(() => ref.current?.focus())
     return () => registerInputFocus(null)
   }, [primary, registerInputFocus, ref])
+
+  const acceptCompletion = () => {
+    if (!suggestion) return false
+    setValue(suggestion.completed)
+    setHistIdx(null)
+    return true
+  }
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault()
@@ -66,12 +79,18 @@ export function TerminalInput({ id, className = '', autoFocus, primary, inputRef
       setValue(history[next] ?? '')
       return
     }
+    // Tab or Right-arrow at end of input accepts the ghost completion.
     if (event.key === 'Tab') {
-      const suggestion = complete(value)
-      if (suggestion != null) {
+      if (acceptCompletion()) {
         event.preventDefault()
-        setValue(suggestion)
-        setHistIdx(null)
+      }
+      return
+    }
+    if (event.key === 'ArrowRight' && showGhost) {
+      const el = ref.current
+      const atEnd = !el || el.selectionStart === value.length
+      if (atEnd && acceptCompletion()) {
+        event.preventDefault()
       }
     }
   }
@@ -85,26 +104,53 @@ export function TerminalInput({ id, className = '', autoFocus, primary, inputRef
       <label htmlFor={inputId} className="shrink-0 text-accent select-none">
         {formatPrompt(promptPath)}
       </label>
-      <input
-        ref={ref}
-        id={inputId}
-        type="text"
-        name="command"
-        autoComplete="off"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        autoFocus={autoFocus}
-        value={value}
-        onChange={(e) => {
-          setValue(e.target.value)
-          setHistIdx(null)
-        }}
-        onKeyDown={onKeyDown}
-        className="focus-ring min-w-0 flex-1 rounded-sm border border-transparent bg-transparent px-1 py-1 text-text caret-accent outline-none placeholder:text-text-secondary/50 focus:border-accent/30"
-        placeholder="help · ls · cat pxe.md · gui"
-        aria-label="Shell command"
-      />
+
+      <div className="relative min-w-0 flex-1">
+        {/* Ghost completion sits under the caret at the end of typed text */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden px-1 py-1 font-mono text-sm whitespace-pre"
+        >
+          <span className="text-transparent">{value}</span>
+          {showGhost ? <span className="text-accent/40">{ghost}</span> : null}
+        </div>
+
+        <input
+          ref={ref}
+          id={inputId}
+          type="text"
+          name="command"
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus={autoFocus}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value)
+            setHistIdx(null)
+          }}
+          onKeyDown={onKeyDown}
+          className="focus-ring relative min-w-0 w-full rounded-sm border border-transparent bg-transparent px-1 py-1 text-text caret-accent outline-none placeholder:text-text-secondary/50 focus:border-accent/30"
+          placeholder={showGhost ? undefined : 'help · ls · cat pxe.md · gui'}
+          aria-label="Shell command"
+          aria-autocomplete="list"
+          aria-describedby={showGhost ? `${inputId}-hint` : undefined}
+        />
+      </div>
+
+      {showGhost ? (
+        <span
+          id={`${inputId}-hint`}
+          className="hidden shrink-0 items-center gap-1 font-mono text-[10px] text-text-secondary sm:inline-flex"
+        >
+          <kbd className="rounded border border-border bg-surface/80 px-1 py-0.5 text-accent">Tab</kbd>
+          <span className="max-w-[9rem] truncate text-accent/70">{ghost}</span>
+          {suggestion && suggestion.matchCount > 1 ? (
+            <span className="text-text-secondary/70">· {suggestion.matchCount}</span>
+          ) : null}
+        </span>
+      ) : null}
     </form>
   )
 }
