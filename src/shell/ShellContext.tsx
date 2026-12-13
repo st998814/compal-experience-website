@@ -10,29 +10,32 @@ import {
 } from 'react'
 import { hardwareComponents } from '../data/hardware'
 import { caseStudies } from '../data/cases'
+import { profile } from '../data/profile'
 import {
   type CommandResult,
   type OutputLine,
   type OutputSegment,
   type ShellAction,
+  type UiMode,
   PROMPT_HOST,
   PROMPT_USER,
+  WELCOME_TIP,
   nextLineId,
   runCommand,
 } from './commands'
-import { type DirId, DIR_META, pathOf, tabComplete } from './fs'
+import { type DirId, pathOf, tabComplete } from './fs'
 
 type ShellContextValue = {
+  mode: UiMode
   cwd: DirId
   promptPath: string
   lines: OutputLine[]
   history: string[]
   hardwareId: string
   caseId: string
-  /** Scroll-derived location for the nav chrome only */
   locationHint: string
-  mobileInputOpen: boolean
-  setMobileInputOpen: (open: boolean) => void
+  guiTerminalOpen: boolean
+  setGuiTerminalOpen: (open: boolean) => void
   execute: (raw: string) => void
   runAction: (action: ShellAction) => void
   complete: (input: string) => string | null
@@ -40,61 +43,28 @@ type ShellContextValue = {
   setCaseId: (id: string) => void
   focusInput: () => void
   registerInputFocus: (fn: (() => void) | null) => void
+  enterGui: () => void
+  enterCli: () => void
 }
 
 const ShellContext = createContext<ShellContextValue | null>(null)
 
-function scrollToId(id: string) {
-  const el = document.getElementById(id)
-  if (!el) return
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
-function applyHash(hash: string) {
-  const next = hash === '#' ? `${window.location.pathname}${window.location.search}` : hash
-  if (hash === '#') {
-    window.history.pushState(null, '', next)
-  } else if (window.location.hash !== hash) {
-    window.history.pushState(null, '', hash)
-  }
-}
-
-function buildInitialLines(): OutputLine[] {
+function buildWelcomeLines(): OutputLine[] {
   return [
     {
       id: nextLineId(),
-      kind: 'input',
-      prompt: `~`,
-      command: 'ls',
+      kind: 'output',
+      segments: [{ type: 'text', text: `${profile.name} — System Validation Portfolio`, tone: 'accent' }],
     },
     {
       id: nextLineId(),
       kind: 'output',
-      segments: [{ type: 'link', text: 'hardware/', action: { type: 'cd', path: '~/hardware' } }],
+      segments: [{ type: 'text', text: WELCOME_TIP, tone: 'muted' }],
     },
     {
       id: nextLineId(),
       kind: 'output',
-      segments: [{ type: 'link', text: 'domains/', action: { type: 'cd', path: '~/domains' } }],
-    },
-    {
-      id: nextLineId(),
-      kind: 'output',
-      segments: [{ type: 'link', text: 'cases/', action: { type: 'cd', path: '~/cases' } }],
-    },
-    {
-      id: nextLineId(),
-      kind: 'output',
-      segments: [{ type: 'link', text: 'career/', action: { type: 'cd', path: '~/career' } }],
-    },
-    {
-      id: nextLineId(),
-      kind: 'output',
-      segments: [
-        { type: 'text', text: 'Type ', tone: 'muted' },
-        { type: 'link', text: 'help', action: { type: 'help' } },
-        { type: 'text', text: ' · click a directory or enter a command.', tone: 'muted' },
-      ],
+      segments: [{ type: 'text', text: '', tone: 'muted' }],
     },
   ]
 }
@@ -108,53 +78,74 @@ const SECTION_ORDER = [
 ] as const
 
 export function ShellProvider({ children }: { children: ReactNode }) {
+  const [mode, setMode] = useState<UiMode>('cli')
   const [cwd, setCwd] = useState<DirId>('root')
-  const [lines, setLines] = useState<OutputLine[]>(buildInitialLines)
+  const [lines, setLines] = useState<OutputLine[]>(buildWelcomeLines)
   const [history, setHistory] = useState<string[]>([])
   const [hardwareId, setHardwareId] = useState(hardwareComponents[0]?.id ?? 'cpu-gpu')
   const [caseId, setCaseId] = useState(caseStudies[0]?.id ?? 'pxe')
   const [locationHint, setLocationHint] = useState('~')
-  const [mobileInputOpen, setMobileInputOpen] = useState(false)
+  const [guiTerminalOpen, setGuiTerminalOpen] = useState(false)
   const focusRef = useRef<(() => void) | null>(null)
-  const suppressHashScroll = useRef(false)
+  const modeRef = useRef<UiMode>('cli')
 
-  const applyEffects = useCallback((effects: NonNullable<CommandResult['effects']>) => {
-    if (effects.clear) {
-      setLines([])
-    }
-    if (effects.cwd) setCwd(effects.cwd)
-    if (effects.hardwareId) setHardwareId(effects.hardwareId)
-    if (effects.caseId) setCaseId(effects.caseId)
-    if (effects.hash !== undefined) {
-      suppressHashScroll.current = true
-      applyHash(effects.hash)
-      queueMicrotask(() => {
-        suppressHashScroll.current = false
-      })
-    }
-    if (effects.scrollTo) {
-      // Defer so selection state paints before scroll
-      requestAnimationFrame(() => scrollToId(effects.scrollTo!))
-    }
+  useEffect(() => {
+    modeRef.current = mode
+  }, [mode])
+
+  const enterGui = useCallback(() => {
+    setMode('gui')
+    setGuiTerminalOpen(false)
+    // Land on GUI hero; strip hash so CLI-era hashes cannot surface GUI sections as "entry"
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' } as ScrollToOptions)
   }, [])
 
-  const appendResult = useCallback((prompt: string, command: string, result: CommandResult) => {
-    setLines((prev) => {
-      const next = [...prev]
-      next.push({
-        id: nextLineId(),
-        kind: 'input',
-        prompt,
-        command,
-      })
-      for (const segments of result.lines) {
-        next.push({ id: nextLineId(), kind: 'output', segments })
+  const enterCli = useCallback(() => {
+    setMode('cli')
+    setGuiTerminalOpen(false)
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    queueMicrotask(() => focusRef.current?.())
+  }, [])
+
+  const applyEffects = useCallback(
+    (effects: NonNullable<CommandResult['effects']>) => {
+      if (effects.clear) setLines([])
+      if (effects.cwd) setCwd(effects.cwd)
+      if (effects.hardwareId) setHardwareId(effects.hardwareId)
+      if (effects.caseId) setCaseId(effects.caseId)
+      if (effects.mode === 'gui') enterGui()
+      if (effects.mode === 'cli') enterCli()
+    },
+    [enterGui, enterCli],
+  )
+
+  const appendResult = useCallback(
+    (prompt: string, command: string, result: CommandResult) => {
+      if (!result.effects?.clear) {
+        setLines((prev) => {
+          const next = [...prev]
+          if (command !== '' || result.lines.length > 0) {
+            next.push({
+              id: nextLineId(),
+              kind: 'input',
+              prompt,
+              command,
+            })
+          }
+          for (const segments of result.lines) {
+            next.push({ id: nextLineId(), kind: 'output', segments })
+          }
+          return next.length > 400 ? next.slice(next.length - 400) : next
+        })
+      } else {
+        // clear: wipe output but keep cwd/history; show a fresh blank screen with no echo
+        setLines([])
       }
-      // Cap history length for DOM size
-      return next.length > 200 ? next.slice(next.length - 200) : next
-    })
-    if (result.effects) applyEffects(result.effects)
-  }, [applyEffects])
+      if (result.effects) applyEffects(result.effects)
+    },
+    [applyEffects],
+  )
 
   const execute = useCallback(
     (raw: string) => {
@@ -162,7 +153,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       if (command) {
         setHistory((h) => (h[h.length - 1] === command ? h : [...h, command]))
       }
-      const result = runCommand(raw, cwd)
+      const result = runCommand(raw, cwd, modeRef.current)
       appendResult(pathOf(cwd), command, result)
     },
     [cwd, appendResult],
@@ -180,14 +171,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         case 'cd':
           execute(action.path === '~' ? 'cd ~' : `cd ${action.path}`)
           break
-        case 'open-case':
-          execute(`cat ~/cases/${action.caseId}.md`)
-          break
-        case 'inspect':
-          execute(`inspect ${action.componentId}`)
-          break
         case 'focus-input':
-          setMobileInputOpen(true)
+          setGuiTerminalOpen(true)
           queueMicrotask(() => focusRef.current?.())
           break
       }
@@ -198,7 +183,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const complete = useCallback((input: string) => tabComplete(input, cwd), [cwd])
 
   const focusInput = useCallback(() => {
-    setMobileInputOpen(true)
+    setGuiTerminalOpen(true)
     focusRef.current?.()
   }, [])
 
@@ -206,17 +191,16 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     focusRef.current = fn
   }, [])
 
-  // Scroll location hint for nav (does not change shell cwd)
+  // GUI-only: scroll location hint for nav chrome
   useEffect(() => {
+    if (mode !== 'gui') return
     const nodes = SECTION_ORDER.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[]
     if (nodes.length === 0) return
 
     const visible = new Map<string, number>()
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) {
-          visible.set(e.target.id, e.intersectionRatio)
-        }
+        for (const e of entries) visible.set(e.target.id, e.intersectionRatio)
         let best: (typeof SECTION_ORDER)[number] = SECTION_ORDER[0]
         let bestRatio = -1
         for (const s of SECTION_ORDER) {
@@ -232,30 +216,35 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     )
     for (const n of nodes) io.observe(n)
     return () => io.disconnect()
-  }, [])
+  }, [mode])
 
-  // Browser hash / back-forward — section navigation without changing shell cwd unless hash maps to dir
+  // GUI-only hash navigation. CLI mode ignores hashes so /#cases cannot reveal GUI.
   useEffect(() => {
+    if (mode !== 'gui') return
     const syncFromHash = () => {
-      if (suppressHashScroll.current) return
       const hash = window.location.hash.replace(/^#/, '')
       if (!hash || hash === 'top') {
-        scrollToId('top')
+        document.getElementById('top')?.scrollIntoView()
         return
       }
       const section = hash === 'motivation' || hash === 'career' ? 'motivation' : hash
-      if (document.getElementById(section)) scrollToId(section)
+      document.getElementById(section)?.scrollIntoView()
     }
     window.addEventListener('hashchange', syncFromHash)
-    // Initial hash
-    if (window.location.hash) {
-      requestAnimationFrame(syncFromHash)
-    }
+    if (window.location.hash) requestAnimationFrame(syncFromHash)
     return () => window.removeEventListener('hashchange', syncFromHash)
-  }, [])
+  }, [mode])
+
+  // On first load in CLI, strip hash so deep links do not imply GUI content exists
+  useEffect(() => {
+    if (mode === 'cli' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
+  }, [mode])
 
   const value = useMemo<ShellContextValue>(
     () => ({
+      mode,
       cwd,
       promptPath: pathOf(cwd),
       lines,
@@ -263,8 +252,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       hardwareId,
       caseId,
       locationHint,
-      mobileInputOpen,
-      setMobileInputOpen,
+      guiTerminalOpen,
+      setGuiTerminalOpen,
       execute,
       runAction,
       complete,
@@ -272,20 +261,25 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       setCaseId,
       focusInput,
       registerInputFocus,
+      enterGui,
+      enterCli,
     }),
     [
+      mode,
       cwd,
       lines,
       history,
       hardwareId,
       caseId,
       locationHint,
-      mobileInputOpen,
+      guiTerminalOpen,
       execute,
       runAction,
       complete,
       focusInput,
       registerInputFocus,
+      enterGui,
+      enterCli,
     ],
   )
 
@@ -302,10 +296,4 @@ export function formatPrompt(path: string) {
   return `${PROMPT_USER}@${PROMPT_HOST}:${path}$`
 }
 
-export function sectionLabelForPath(path: string) {
-  if (path === '~') return 'home'
-  const key = path.replace(/^~\//, '') as keyof typeof DIR_META
-  return DIR_META[key]?.label ?? path
-}
-
-export type { OutputSegment, OutputLine, ShellAction }
+export type { OutputSegment, OutputLine, ShellAction, UiMode }

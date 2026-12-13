@@ -1,5 +1,4 @@
 import { profile } from '../data/profile'
-import { caseStudies } from '../data/cases'
 import { hardwareComponents } from '../data/hardware'
 import {
   type DirId,
@@ -18,7 +17,6 @@ export type OutputSegment =
 export type OutputLine = {
   id: string
   kind: 'input' | 'output'
-  /** Echo of the prompt + command for input lines */
   prompt?: string
   command?: string
   segments?: OutputSegment[]
@@ -26,22 +24,20 @@ export type OutputLine = {
 
 export type ShellAction =
   | { type: 'cd'; path: string }
-  | { type: 'open-case'; caseId: string }
-  | { type: 'inspect'; componentId: string }
-  | { type: 'help' }
   | { type: 'run'; command: string }
+  | { type: 'help' }
   | { type: 'focus-input' }
+
+export type UiMode = 'cli' | 'gui'
 
 export type CommandResult = {
   lines: OutputSegment[][]
-  /** Side effects applied by the shell host */
   effects?: {
     cwd?: DirId
-    scrollTo?: string
-    hash?: string
-    caseId?: string
-    hardwareId?: string
     clear?: boolean
+    mode?: UiMode
+    hardwareId?: string
+    caseId?: string
   }
 }
 
@@ -66,12 +62,12 @@ function entrySegments(entries: FsEntry[]): OutputSegment[][] {
       action:
         e.kind === 'dir'
           ? ({ type: 'cd', path: e.path } satisfies ShellAction)
-          : ({ type: 'open-case', caseId: e.caseId! } satisfies ShellAction),
+          : ({ type: 'run', command: `cat ${e.path}` } satisfies ShellAction),
     },
   ])
 }
 
-export function runCommand(raw: string, cwd: DirId): CommandResult {
+export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult {
   const trimmed = raw.trim()
   if (!trimmed) return { lines: [] }
 
@@ -86,30 +82,26 @@ export function runCommand(raw: string, cwd: DirId): CommandResult {
           textLine('Available commands', 'accent'),
           textLine('  help              Show this list'),
           textLine('  ls [path]         List directory entries'),
-          textLine('  cd [path]         Change directory / jump to section'),
+          textLine('  cd [path]         Change working directory'),
           textLine('  pwd               Print working directory'),
           textLine('  whoami            Profile summary'),
-          textLine('  cat <file>        Open a case study (.md)'),
-          textLine('  inspect <part>    Select a notebook component'),
-          textLine('  clear             Clear terminal output'),
+          textLine('  cat <file>        Print a portfolio file'),
+          textLine('  inspect <part>    Print a notebook component brief'),
+          textLine('  clear             Clear the terminal screen'),
+          textLine('  startx            Launch the graphical portfolio'),
+          textLine('  exit              Return to full-page CLI (from GUI terminal)'),
           textLine(''),
-          textLine('Examples (clickable)', 'accent'),
-          [
-            { type: 'text', text: '  ' },
-            { type: 'link', text: 'ls', action: { type: 'run', command: 'ls' } },
-            { type: 'text', text: '   ' },
-            { type: 'link', text: 'cd domains', action: { type: 'run', command: 'cd domains' } },
-            { type: 'text', text: '   ' },
-            { type: 'link', text: 'inspect ssd', action: { type: 'run', command: 'inspect ssd' } },
-          ],
-          [
-            { type: 'text', text: '  ' },
-            {
-              type: 'link',
-              text: 'cat ~/cases/pxe.md',
-              action: { type: 'run', command: 'cat ~/cases/pxe.md' },
-            },
-          ],
+          textLine('startx', 'accent'),
+          textLine('  Switches this tab to the graphical portfolio.'),
+          textLine('  Your CLI session (cwd, history, output) is kept.'),
+          textLine('  From the GUI, open Terminal and type exit to return.'),
+          textLine(''),
+          textLine('Examples', 'accent'),
+          textLine('  ls'),
+          textLine('  cd cases'),
+          textLine('  cat pxe.md'),
+          textLine('  inspect ssd'),
+          textLine('  startx'),
           textLine(''),
           textLine('Tip: Tab completes commands and paths. ↑/↓ recall history.', 'muted'),
         ],
@@ -126,6 +118,7 @@ export function runCommand(raw: string, cwd: DirId): CommandResult {
           textLine(`${profile.department} / ${profile.team}`),
           textLine(profile.period, 'muted'),
           textLine(profile.education),
+          textLine(`Target interest: ${profile.targetRole}`, 'muted'),
         ],
       }
 
@@ -135,14 +128,8 @@ export function runCommand(raw: string, cwd: DirId): CommandResult {
       if (result.entries.length === 0) {
         return {
           lines: [
-            textLine('(no files here)', 'muted'),
-            [
-              { type: 'text', text: 'Return with ', tone: 'muted' },
-              { type: 'link', text: 'cd ..', action: { type: 'run', command: 'cd ..' } },
-              { type: 'text', text: ' or ', tone: 'muted' },
-              { type: 'link', text: 'cd ~', action: { type: 'run', command: 'cd ~' } },
-              { type: 'text', text: '.', tone: 'muted' },
-            ],
+            textLine('(empty)', 'muted'),
+            textLine('Try: cd ..', 'muted'),
           ],
         }
       }
@@ -154,68 +141,96 @@ export function runCommand(raw: string, cwd: DirId): CommandResult {
       if (!result.ok) return { lines: [textLine(result.error, 'error')] }
       return {
         lines: [],
-        effects: {
-          cwd: result.dir,
-          scrollTo: result.sectionId,
-          hash: result.sectionId === 'top' ? '#' : `#${result.sectionId}`,
-        },
+        effects: { cwd: result.dir },
       }
     }
 
     case 'cat': {
-      if (!arg) return { lines: [textLine('cat: missing file operand', 'error'), textLine('Try: cat ~/cases/pxe.md', 'muted')] }
+      if (!arg) {
+        return {
+          lines: [
+            textLine('cat: missing file operand', 'error'),
+            textLine('Try: cat ~/cases/pxe.md', 'muted'),
+          ],
+        }
+      }
       const result = resolveCat(cwd, arg)
       if (!result.ok) return { lines: [textLine(result.error, 'error')] }
-      const study = caseStudies.find((c) => c.id === result.caseId)
+      const lines: OutputSegment[][] = [
+        textLine(result.path, 'accent'),
+        ...result.body.map((line) => textLine(line)),
+      ]
+      const caseMatch = result.path.match(/\/cases\/([^.]+)\.md$/)
       return {
-        lines: [
-          textLine(result.path, 'accent'),
-          textLine(study?.title ?? result.caseId),
-          textLine('Opening case study…', 'muted'),
-        ],
-        effects: {
-          cwd: 'cases',
-          caseId: result.caseId,
-          scrollTo: 'cases',
-          hash: '#cases',
-        },
+        lines,
+        effects: caseMatch ? { caseId: caseMatch[1] } : undefined,
       }
     }
 
     case 'inspect': {
       if (!arg) {
         const names = hardwareComponents.map((c) => c.shortLabel).join(', ')
-        return { lines: [textLine('inspect: missing component', 'error'), textLine(`Try: ${names}`, 'muted')] }
+        return {
+          lines: [
+            textLine('inspect: missing component', 'error'),
+            textLine(`Try: ${names}`, 'muted'),
+          ],
+        }
       }
       const result = resolveInspect(arg)
       if (!result.ok) return { lines: [textLine(result.error, 'error')] }
       const part = hardwareComponents.find((c) => c.id === result.componentId)
+      if (!part) return { lines: [textLine('inspect: component not found', 'error')] }
       return {
         lines: [
-          textLine(`inspect ${part?.shortLabel ?? arg}`, 'accent'),
-          textLine('Highlighting component outline…', 'muted'),
+          textLine(`inspect ${part.shortLabel}`, 'accent'),
+          textLine(part.label),
+          textLine(''),
+          textLine(part.summary),
+          textLine(''),
+          textLine('What I did', 'accent'),
+          ...part.whatIDid.map((item) => textLine(`- ${item}`)),
+          textLine(''),
+          textLine('Tools & Technologies', 'accent'),
+          ...part.tools.map((t) => textLine(`- ${t}`)),
         ],
-        effects: {
-          cwd: 'hardware',
-          hardwareId: result.componentId,
-          scrollTo: 'hardware',
-          hash: '#hardware',
-        },
+        effects: { hardwareId: part.id },
       }
     }
 
     case 'clear':
       return { lines: [], effects: { clear: true } }
 
+    case 'startx':
+      if (mode === 'gui') {
+        return { lines: [textLine('startx: graphical portfolio already running', 'muted')] }
+      }
+      return {
+        lines: [
+          textLine('Starting X…', 'muted'),
+          textLine('Graphical portfolio online. Open Terminal and type exit to return.', 'muted'),
+        ],
+        effects: { mode: 'gui' },
+      }
+
+    case 'exit':
+      if (mode === 'cli') {
+        return {
+          lines: [
+            textLine('exit: already in CLI. Type startx to launch the graphical portfolio.', 'muted'),
+          ],
+        }
+      }
+      return {
+        lines: [textLine('Returning to CLI…', 'muted')],
+        effects: { mode: 'cli' },
+      }
+
     default:
       return {
         lines: [
           textLine(`command not found: ${cmd}`, 'error'),
-          [
-            { type: 'text', text: 'Type ', tone: 'muted' },
-            { type: 'link', text: 'help', action: { type: 'help' } },
-            { type: 'text', text: ' for available commands.', tone: 'muted' },
-          ],
+          textLine('Type help for available commands.', 'muted'),
         ],
       }
   }
@@ -223,3 +238,6 @@ export function runCommand(raw: string, cwd: DirId): CommandResult {
 
 export const PROMPT_USER = 'steven'
 export const PROMPT_HOST = 'portfolio'
+
+export const WELCOME_TIP =
+  'Type help for commands or startx to launch the graphical portfolio.'

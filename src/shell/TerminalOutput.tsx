@@ -45,7 +45,6 @@ function LineView({ line }: { line: OutputLine }) {
 
 type Props = {
   className?: string
-  /** Limit visible lines from the end */
   maxLines?: number
   compact?: boolean
 }
@@ -56,7 +55,11 @@ export function TerminalOutput({ className = '', maxLines, compact }: Props) {
   const visible = maxLines ? lines.slice(-maxLines) : lines
 
   return (
-    <div className={`space-y-1 ${compact ? '' : 'min-h-[4.5rem]'} ${className}`} aria-live="polite">
+    <div
+      className={`space-y-1 select-text ${compact ? '' : 'min-h-[4.5rem]'} ${className}`}
+      aria-live="polite"
+      role="log"
+    >
       {visible.map((line) =>
         reduce ? (
           <LineView key={line.id} line={line} />
@@ -65,7 +68,7 @@ export function TerminalOutput({ className = '', maxLines, compact }: Props) {
             key={line.id}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <LineView line={line} />
           </motion.div>

@@ -1,5 +1,8 @@
 import { caseStudies } from '../data/cases'
+import { experienceDomains } from '../data/domains'
 import { hardwareComponents } from '../data/hardware'
+import { motivation } from '../data/motivation'
+import { hero, profile } from '../data/profile'
 
 /** Virtual portfolio filesystem — frontend only. */
 export type DirId = 'root' | 'hardware' | 'domains' | 'cases' | 'career'
@@ -7,12 +10,8 @@ export type DirId = 'root' | 'hardware' | 'domains' | 'cases' | 'career'
 export type FsEntry = {
   name: string
   kind: 'dir' | 'file'
-  /** Absolute path e.g. ~/cases/pxe.md */
   path: string
-  /** Section element id for scroll/hash */
-  sectionId?: string
-  /** Case study id when this is a case file */
-  caseId?: string
+  fileId?: string
 }
 
 export const DIR_META: Record<
@@ -26,19 +25,45 @@ export const DIR_META: Record<
 }
 
 export const ROOT_DIRS: FsEntry[] = [
-  { name: 'hardware/', kind: 'dir', path: '~/hardware', sectionId: 'hardware' },
-  { name: 'domains/', kind: 'dir', path: '~/domains', sectionId: 'domains' },
-  { name: 'cases/', kind: 'dir', path: '~/cases', sectionId: 'cases' },
-  { name: 'career/', kind: 'dir', path: '~/career', sectionId: 'motivation' },
+  { name: 'hardware/', kind: 'dir', path: '~/hardware' },
+  { name: 'domains/', kind: 'dir', path: '~/domains' },
+  { name: 'cases/', kind: 'dir', path: '~/cases' },
+  { name: 'career/', kind: 'dir', path: '~/career' },
 ]
 
 export const CASE_FILES: FsEntry[] = caseStudies.map((c) => ({
   name: `${c.id}.md`,
   kind: 'file' as const,
   path: `~/cases/${c.id}.md`,
-  sectionId: 'cases',
-  caseId: c.id,
+  fileId: `case:${c.id}`,
 }))
+
+export const HARDWARE_FILES: FsEntry[] = [
+  { name: 'README.md', kind: 'file', path: '~/hardware/README.md', fileId: 'hardware:readme' },
+  ...hardwareComponents.map((c) => ({
+    name: `${c.id}.md`,
+    kind: 'file' as const,
+    path: `~/hardware/${c.id}.md`,
+    fileId: `hardware:${c.id}`,
+  })),
+]
+
+export const DOMAIN_FILES: FsEntry[] = [
+  { name: 'README.md', kind: 'file', path: '~/domains/README.md', fileId: 'domain:readme' },
+  ...experienceDomains.map((d) => ({
+    name: `${d.id}.md`,
+    kind: 'file' as const,
+    path: `~/domains/${d.id}.md`,
+    fileId: `domain:${d.id}`,
+  })),
+]
+
+export const CAREER_FILES: FsEntry[] = [
+  { name: 'about.md', kind: 'file', path: '~/career/about.md', fileId: 'career:about' },
+  { name: 'direction.md', kind: 'file', path: '~/career/direction.md', fileId: 'career:direction' },
+]
+
+const ALL_FILES: FsEntry[] = [...CASE_FILES, ...HARDWARE_FILES, ...DOMAIN_FILES, ...CAREER_FILES]
 
 function aliasKey(value: string) {
   return value
@@ -76,11 +101,9 @@ export function normalizePath(input: string, cwd: DirId): string {
   } else if (raw === '..') {
     return cwd === 'root' ? '~' : '~'
   } else {
-    // relative to cwd
     const base = pathOf(cwd)
     raw = base === '~' ? `~/${raw}` : `${base}/${raw}`
   }
-  // collapse
   const parts = raw.replace(/^~\//, '').replace(/^~$/, '').split('/').filter(Boolean)
   const stack: string[] = []
   for (const p of parts) {
@@ -107,26 +130,32 @@ export function dirFromPath(abs: string): DirId | null {
   return null
 }
 
-export function promptPath(cwd: DirId): string {
-  return pathOf(cwd)
+export function filesForDir(dir: DirId): FsEntry[] {
+  switch (dir) {
+    case 'root':
+      return ROOT_DIRS
+    case 'cases':
+      return CASE_FILES
+    case 'hardware':
+      return HARDWARE_FILES
+    case 'domains':
+      return DOMAIN_FILES
+    case 'career':
+      return CAREER_FILES
+  }
 }
 
 export function listDir(cwd: DirId, target?: string): { ok: true; entries: FsEntry[] } | { ok: false; error: string } {
-  if (!target) {
-    if (cwd === 'root') return { ok: true, entries: ROOT_DIRS }
-    if (cwd === 'cases') return { ok: true, entries: CASE_FILES }
-    // Leaf sections — no nested files in v1; empty listing is intentional.
-    return { ok: true, entries: [] }
-  }
+  if (!target) return { ok: true, entries: filesForDir(cwd) }
 
   const abs = normalizePath(target, cwd)
   if (abs === '~') return { ok: true, entries: ROOT_DIRS }
   if (abs === '~/cases') return { ok: true, entries: CASE_FILES }
-  if (abs === '~/hardware' || abs === '~/domains' || abs === '~/career') {
-    return { ok: true, entries: [] }
-  }
-  // ls a case file — treat as single entry
-  const file = CASE_FILES.find((f) => f.path === abs || `~/cases/${target}` === f.path)
+  if (abs === '~/hardware') return { ok: true, entries: HARDWARE_FILES }
+  if (abs === '~/domains') return { ok: true, entries: DOMAIN_FILES }
+  if (abs === '~/career') return { ok: true, entries: CAREER_FILES }
+
+  const file = ALL_FILES.find((f) => f.path === abs || f.name === target || f.name === target.replace(/^\.\//, ''))
   if (file) return { ok: true, entries: [file] }
 
   return { ok: false, error: `ls: cannot access '${target}': No such file or directory` }
@@ -135,37 +164,185 @@ export function listDir(cwd: DirId, target?: string): { ok: true; entries: FsEnt
 export function resolveCd(
   cwd: DirId,
   arg?: string,
-): { ok: true; dir: DirId; sectionId: string } | { ok: false; error: string } {
+): { ok: true; dir: DirId } | { ok: false; error: string } {
   if (!arg || arg === '~' || arg === '~/') {
-    return { ok: true, dir: 'root', sectionId: 'top' }
+    return { ok: true, dir: 'root' }
   }
   if (arg === '..') {
-    if (cwd === 'root') return { ok: true, dir: 'root', sectionId: 'top' }
-    return { ok: true, dir: 'root', sectionId: 'top' }
+    return { ok: true, dir: 'root' }
   }
   const abs = normalizePath(arg, cwd)
-  // Cannot cd into a file
-  if (CASE_FILES.some((f) => f.path === abs)) {
+  if (ALL_FILES.some((f) => f.path === abs)) {
     return { ok: false, error: `cd: ${arg}: Not a directory` }
   }
   const dir = dirFromPath(abs)
   if (!dir) return { ok: false, error: `cd: ${arg}: No such file or directory` }
-  if (dir === 'root') return { ok: true, dir: 'root', sectionId: 'top' }
-  return { ok: true, dir, sectionId: DIR_META[dir].sectionId }
+  // Exact dir paths only (not nested file paths mistaken as dirs beyond known roots)
+  if (abs !== '~' && abs !== pathOf(dir)) {
+    // allow ~/cases/ with trailing feel — normalize already strips
+    if (!['~/hardware', '~/domains', '~/cases', '~/career', '~'].includes(abs)) {
+      // if path is ~/cases/extra — invalid
+      const depth = abs.replace(/^~\//, '').split('/')
+      if (depth.length > 1) return { ok: false, error: `cd: ${arg}: No such file or directory` }
+    }
+  }
+  return { ok: true, dir }
 }
 
-export function resolveCat(
-  cwd: DirId,
-  arg: string,
-): { ok: true; caseId: string; path: string } | { ok: false; error: string } {
+export type CatResult =
+  | { ok: true; path: string; title: string; body: string[] }
+  | { ok: false; error: string }
+
+export function resolveCat(cwd: DirId, arg: string): CatResult {
   const abs = normalizePath(arg, cwd)
-  const file = CASE_FILES.find(
-    (f) => f.path === abs || f.name === arg || f.name === arg.replace(/^\.\//, ''),
-  )
-  if (!file?.caseId) {
+  const file =
+    ALL_FILES.find((f) => f.path === abs) ||
+    ALL_FILES.find((f) => f.name === arg || f.name === arg.replace(/^\.\//, '')) ||
+    (cwd !== 'root'
+      ? ALL_FILES.find((f) => f.path === `${pathOf(cwd)}/${arg.replace(/^\.\//, '')}`)
+      : undefined)
+
+  if (!file?.fileId) {
     return { ok: false, error: `cat: ${arg}: No such file or directory` }
   }
-  return { ok: true, caseId: file.caseId, path: file.path }
+
+  return readFile(file)
+}
+
+function readFile(file: FsEntry): CatResult {
+  const id = file.fileId!
+  if (id.startsWith('case:')) {
+    const caseId = id.slice(5)
+    const study = caseStudies.find((c) => c.id === caseId)
+    if (!study) return { ok: false, error: `cat: ${file.path}: No such file or directory` }
+    const body = [
+      study.title,
+      '',
+      '## Problem',
+      study.problem,
+      '',
+      '## What I did',
+      ...study.whatIDid.map((item) => `- ${item}`),
+      '',
+      '## Evidence / handoff',
+      ...study.evidence.map((item) => `- ${item}`),
+    ]
+    if (study.integrityNote) {
+      body.push('', `Note: ${study.integrityNote}`)
+    }
+    return { ok: true, path: file.path, title: study.title, body }
+  }
+
+  if (id === 'hardware:readme') {
+    return {
+      ok: true,
+      path: file.path,
+      title: 'Notebook System Validation',
+      body: [
+        'Notebook System Validation',
+        '',
+        'Component notes from Compal DQA / FIT work.',
+        'Use inspect <part> or cat <component>.md for details.',
+        '',
+        ...hardwareComponents.map((c) => `- ${c.id}.md  ${c.shortLabel}`),
+      ],
+    }
+  }
+
+  if (id.startsWith('hardware:')) {
+    const hid = id.slice('hardware:'.length)
+    const part = hardwareComponents.find((c) => c.id === hid)
+    if (!part) return { ok: false, error: `cat: ${file.path}: No such file or directory` }
+    return {
+      ok: true,
+      path: file.path,
+      title: part.label,
+      body: formatHardware(part),
+    }
+  }
+
+  if (id === 'domain:readme') {
+    return {
+      ok: true,
+      path: file.path,
+      title: 'Technical Experience Domains',
+      body: [
+        'Technical Experience Domains',
+        '',
+        'Six areas of day-to-day engineering work in Compal DQA / FIT.',
+        '',
+        ...experienceDomains.map((d) => `- ${d.id}.md  ${d.title}`),
+      ],
+    }
+  }
+
+  if (id.startsWith('domain:')) {
+    const did = id.slice('domain:'.length)
+    const domain = experienceDomains.find((d) => d.id === did)
+    if (!domain) return { ok: false, error: `cat: ${file.path}: No such file or directory` }
+    const body = [
+      domain.title,
+      '',
+      domain.summary,
+      '',
+      '## Details',
+      ...domain.details.map((item) => `- ${item}`),
+    ]
+    if (domain.note) body.push('', `Note: ${domain.note}`)
+    return { ok: true, path: file.path, title: domain.title, body }
+  }
+
+  if (id === 'career:about') {
+    return {
+      ok: true,
+      path: file.path,
+      title: profile.name,
+      body: [
+        profile.name,
+        `${profile.position} · ${profile.company}`,
+        `${profile.department} / ${profile.team}`,
+        profile.period,
+        profile.education,
+        '',
+        ...hero.highlights.map((h) => `- ${h}`),
+      ],
+    }
+  }
+
+  if (id === 'career:direction') {
+    return {
+      ok: true,
+      path: file.path,
+      title: motivation.title,
+      body: [
+        motivation.title,
+        '',
+        ...motivation.narrative,
+        '',
+        '## Technical interests',
+        ...motivation.technicalInterests.map((i) => `- ${i}`),
+        '',
+        '## Open to',
+        ...motivation.openTo.map((i) => `- ${i}`),
+      ],
+    }
+  }
+
+  return { ok: false, error: `cat: ${file.path}: No such file or directory` }
+}
+
+function formatHardware(part: (typeof hardwareComponents)[number]): string[] {
+  return [
+    part.label,
+    '',
+    part.summary,
+    '',
+    '## What I did',
+    ...part.whatIDid.map((item) => `- ${item}`),
+    '',
+    '## Tools & Technologies',
+    ...part.tools.map((t) => `- ${t}`),
+  ]
 }
 
 export function resolveInspect(arg: string): { ok: true; componentId: string } | { ok: false; error: string } {
@@ -178,7 +355,18 @@ export function resolveInspect(arg: string): { ok: true; componentId: string } |
   return { ok: true, componentId: id }
 }
 
-export const COMMAND_NAMES = ['help', 'ls', 'cd', 'pwd', 'whoami', 'cat', 'inspect', 'clear'] as const
+export const COMMAND_NAMES = [
+  'help',
+  'ls',
+  'cd',
+  'pwd',
+  'whoami',
+  'cat',
+  'inspect',
+  'clear',
+  'startx',
+  'exit',
+] as const
 
 export function tabComplete(input: string, cwd: DirId): string | null {
   const parts = input.split(/\s+/)
@@ -187,7 +375,10 @@ export function tabComplete(input: string, cwd: DirId): string | null {
   if (parts.length === 1 && !endsWithSpace) {
     const partial = parts[0] ?? ''
     const matches = COMMAND_NAMES.filter((c) => c.startsWith(partial))
-    if (matches.length === 1) return matches[0] + (matches[0] === 'pwd' || matches[0] === 'whoami' || matches[0] === 'help' || matches[0] === 'clear' ? '' : ' ')
+    if (matches.length === 1) {
+      const alone = new Set(['pwd', 'whoami', 'help', 'clear', 'startx', 'exit'])
+      return matches[0] + (alone.has(matches[0]) ? '' : ' ')
+    }
     return null
   }
 
@@ -196,19 +387,19 @@ export function tabComplete(input: string, cwd: DirId): string | null {
   const prefix = endsWithSpace ? input : input.slice(0, input.length - partial.length)
 
   if (cmd === 'cd' || cmd === 'ls' || cmd === 'cat') {
-    const candidates: string[] = []
+    const candidates: string[] = ['~', '..']
     if (cwd === 'root' || partial.startsWith('~') || partial.startsWith('/')) {
-      candidates.push('~', '~/hardware', '~/domains', '~/cases', '~/career', ...CASE_FILES.map((f) => f.path))
+      candidates.push(
+        '~/hardware',
+        '~/domains',
+        '~/cases',
+        '~/career',
+        ...ALL_FILES.map((f) => f.path),
+      )
     }
-    if (cwd === 'root') {
-      candidates.push('hardware', 'domains', 'cases', 'career', '..')
-    }
-    if (cwd === 'cases') {
-      candidates.push(...CASE_FILES.map((f) => f.name), '..', '~')
-    }
-    if (cwd !== 'root') {
-      candidates.push('..', '~')
-    }
+    if (cwd === 'root') candidates.push('hardware', 'domains', 'cases', 'career')
+    candidates.push(...filesForDir(cwd).map((f) => f.name))
+
     const uniq = [...new Set(candidates)]
     const matches = uniq.filter((c) => c.startsWith(partial))
     if (matches.length === 1) return prefix + matches[0]
@@ -216,8 +407,11 @@ export function tabComplete(input: string, cwd: DirId): string | null {
   }
 
   if (cmd === 'inspect') {
-    const names = hardwareComponents.flatMap((c) => [c.shortLabel.toLowerCase().replace('‑', '-'), c.id])
-    const matches = [...new Set(names)].filter((c) => c.startsWith(partial.toLowerCase()))
+    const names = hardwareComponents.flatMap((c) => [
+      aliasKey(c.shortLabel),
+      c.id,
+    ])
+    const matches = [...new Set(names)].filter((c) => c.startsWith(aliasKey(partial)))
     if (matches.length === 1) return prefix + matches[0]
     return null
   }
