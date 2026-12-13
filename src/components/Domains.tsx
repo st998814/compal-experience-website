@@ -16,7 +16,7 @@ export function Domains() {
         <SectionHeading
           eyebrow="Section 03"
           title="Technical Experience Domains"
-          description="Six areas of day-to-day engineering work in Compal DQA / FIT — expandable for tools, responsibilities and boundaries."
+          description="Six areas of day-to-day engineering work in Compal DQA / FIT."
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
