@@ -6,14 +6,13 @@ import { CaseStudies } from './components/CaseStudies'
 import { Motivation } from './components/Motivation'
 import { Footer } from './components/Footer'
 import { ShellProvider, useShell } from './shell/ShellContext'
-import { CommandDock } from './shell/CommandDock'
 import { CliScreen } from './shell/CliScreen'
 
 function GraphicalPortfolio() {
   return (
     <div className="relative min-h-screen bg-bg text-text">
       <div className="pointer-events-none fixed inset-0 circuit-bg opacity-40" aria-hidden />
-        <div className="relative pb-16">
+      <div className="relative pb-16">
         <Nav />
         <main>
           <Hero />
@@ -24,7 +23,6 @@ function GraphicalPortfolio() {
         </main>
         <Footer />
       </div>
-      <CommandDock />
     </div>
   )
 }

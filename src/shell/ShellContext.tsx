@@ -33,8 +33,6 @@ type ShellContextValue = {
   hardwareId: string
   caseId: string
   locationHint: string
-  guiTerminalOpen: boolean
-  setGuiTerminalOpen: (open: boolean) => void
   execute: (raw: string) => void
   runAction: (action: ShellAction) => void
   complete: (input: string) => string | null
@@ -72,7 +70,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [hardwareId, setHardwareId] = useState(hardwareComponents[0]?.id ?? 'cpu-gpu')
   const [caseId, setCaseId] = useState(caseStudies[0]?.id ?? 'pxe')
   const [locationHint, setLocationHint] = useState('~')
-  const [guiTerminalOpen, setGuiTerminalOpen] = useState(false)
   const focusRef = useRef<(() => void) | null>(null)
   const modeRef = useRef<UiMode>('cli')
 
@@ -82,15 +79,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
   const enterGui = useCallback(() => {
     setMode('gui')
-    setGuiTerminalOpen(false)
-    // Land on GUI hero; strip hash so CLI-era hashes cannot surface GUI sections as "entry"
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' } as ScrollToOptions)
   }, [])
 
   const enterCli = useCallback(() => {
     setMode('cli')
-    setGuiTerminalOpen(false)
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
     queueMicrotask(() => focusRef.current?.())
   }, [])
@@ -126,7 +120,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
           return next.length > 400 ? next.slice(next.length - 400) : next
         })
       } else {
-        // clear: wipe output but keep cwd/history; show a fresh blank screen with no echo
         setLines([])
       }
       if (result.effects) applyEffects(result.effects)
@@ -159,18 +152,16 @@ export function ShellProvider({ children }: { children: ReactNode }) {
           execute(action.path === '~' ? 'cd ~' : `cd ${action.path}`)
           break
         case 'focus-input':
-          setGuiTerminalOpen(true)
-          queueMicrotask(() => focusRef.current?.())
+          enterCli()
           break
       }
     },
-    [execute],
+    [execute, enterCli],
   )
 
   const complete = useCallback((input: string) => tabComplete(input, cwd), [cwd])
 
   const focusInput = useCallback(() => {
-    setGuiTerminalOpen(true)
     focusRef.current?.()
   }, [])
 
@@ -178,7 +169,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     focusRef.current = fn
   }, [])
 
-  // GUI-only: scroll location hint for nav chrome
   useEffect(() => {
     if (mode !== 'gui') return
     const nodes = SECTION_ORDER.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[]
@@ -205,7 +195,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     return () => io.disconnect()
   }, [mode])
 
-  // GUI-only hash navigation. CLI mode ignores hashes so /#cases cannot reveal GUI.
   useEffect(() => {
     if (mode !== 'gui') return
     const syncFromHash = () => {
@@ -222,7 +211,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('hashchange', syncFromHash)
   }, [mode])
 
-  // On first load in CLI, strip hash so deep links do not imply GUI content exists
   useEffect(() => {
     if (mode === 'cli' && window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search)
@@ -239,8 +227,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       hardwareId,
       caseId,
       locationHint,
-      guiTerminalOpen,
-      setGuiTerminalOpen,
       execute,
       runAction,
       complete,
@@ -259,7 +245,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       hardwareId,
       caseId,
       locationHint,
-      guiTerminalOpen,
       execute,
       runAction,
       complete,

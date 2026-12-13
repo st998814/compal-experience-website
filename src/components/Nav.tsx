@@ -8,7 +8,7 @@ export function Nav() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const reduce = useReducedMotion()
-  const { locationHint, promptPath, setGuiTerminalOpen, focusInput, enterCli } = useShell()
+  const { locationHint, promptPath, enterCli } = useShell()
   const { scrollYProgress } = useScroll()
   const scaleX = useSpring(scrollYProgress, {
     stiffness: reduce ? 500 : 320,
@@ -54,10 +54,7 @@ export function Nav() {
           <button
             type="button"
             className="focus-ring ml-2 inline-flex items-center gap-1.5 rounded-md border border-accent/40 px-3 py-2 font-mono text-xs text-accent"
-            onClick={() => {
-              setGuiTerminalOpen(true)
-              queueMicrotask(() => focusInput())
-            }}
+            onClick={() => enterCli()}
           >
             <Terminal className="h-3.5 w-3.5" />
             Terminal
@@ -68,11 +65,8 @@ export function Nav() {
           <button
             type="button"
             className="focus-ring rounded-md border border-accent/40 p-2 text-accent"
-            aria-label="Open terminal"
-            onClick={() => {
-              setGuiTerminalOpen(true)
-              queueMicrotask(() => focusInput())
-            }}
+            aria-label="Return to CLI"
+            onClick={() => enterCli()}
           >
             <Terminal className="h-5 w-5" />
           </button>
@@ -110,7 +104,7 @@ export function Nav() {
                 enterCli()
               }}
             >
-              exit → CLI
+              Terminal → CLI
             </button>
           </div>
         </div>
