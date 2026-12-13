@@ -17,7 +17,9 @@ export function Nav() {
   return (
     <nav
       className={`fixed inset-x-0 top-0 z-50 border-b transition-colors ${
-        scrolled ? 'border-border bg-bg/90 backdrop-blur-md' : 'border-transparent bg-transparent'
+        scrolled
+          ? 'border-border/80 bg-bg/85 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.8)] backdrop-blur-md'
+          : 'border-transparent bg-transparent'
       }`}
       aria-label="Primary"
     >

@@ -11,7 +11,9 @@ import { Footer } from './components/Footer'
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-bg text-text">
+    <div className="relative min-h-screen bg-bg text-text">
+      <div className="pointer-events-none fixed inset-0 circuit-bg opacity-40" aria-hidden />
+      <div className="relative">
       <Nav />
       <main>
         <Hero />
@@ -24,6 +26,7 @@ export default function App() {
         <Closing />
       </main>
       <Footer />
+      </div>
     </div>
   )
 }
