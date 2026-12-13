@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { profile } from '../data/profile'
 import { navItems } from '../data/motivation'
 
 export function Nav() {
@@ -23,12 +22,7 @@ export function Nav() {
       }`}
       aria-label="Primary"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <a href="#top" className="focus-ring font-mono text-sm font-medium tracking-wide text-accent">
-          {profile.name}
-          <span className="hidden text-text-secondary sm:inline"> · Engineering Experience</span>
-        </a>
-
+      <div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-4 py-3 sm:px-6">
         <div className="hidden items-center gap-1 md:flex">
           {navItems.map((item) => (
             <a

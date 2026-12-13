@@ -13,20 +13,14 @@ export const profile = {
 } as const
 
 export const hero = {
-  headline: 'System validation experience for data centre operations.',
+  headline: 'System validation experience Profolio',
   positioning:
     'Portfolio prepared for the Data Center Operations Engineer role at Ezisight Australia (Pemulwuy, Sydney).',
-  supporting:
-    'Steven Wang — Software QA Engineer at Compal Electronics with 3+ years of system-level validation on notebook platforms. Day-to-day work covered PXE / WinPE image deployment, hardware configuration validation, and cross-unit fault isolation.',
   highlights: [
     'Compal Electronics · Software QA Engineer · DQA / FIT',
     '3+ years of system validation (March 2021 – June 2024)',
     'Master of Information Technology, Adelaide University',
   ],
-  availability:
-    'Available immediately · Willing to relocate to Sydney · Open to shift work',
-  primaryCta: { label: 'View PXE Provisioning Case Study', href: '#cases', caseId: 'pxe' },
-  secondaryCta: { label: 'Explore Hardware', href: '#hardware' },
 } as const
 
 export const closing = {

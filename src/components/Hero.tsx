@@ -1,10 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowRight } from 'lucide-react'
 import { hero, profile } from '../data/profile'
-
-function openCaseStudy(caseId: string) {
-  window.dispatchEvent(new CustomEvent('select-case', { detail: caseId }))
-}
 
 export function Hero() {
   const reduce = useReducedMotion()
@@ -45,14 +40,7 @@ export function Hero() {
           {hero.headline}
         </motion.h1>
 
-        <motion.p
-          className="mt-5 max-w-2xl text-base leading-relaxed text-text-secondary sm:text-lg"
-          {...fade(0.16)}
-        >
-          {hero.supporting}
-        </motion.p>
-
-        <motion.ul className="mt-7 space-y-2.5" {...fade(0.22)}>
+        <motion.ul className="mt-7 space-y-2.5" {...fade(0.16)}>
           {hero.highlights.map((item) => (
             <li key={item} className="flex items-start gap-3 text-sm text-text sm:text-base">
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
@@ -60,30 +48,6 @@ export function Hero() {
             </li>
           ))}
         </motion.ul>
-
-        <motion.p
-          className="mt-6 rounded-md border border-border bg-surface/60 px-3 py-2 font-mono text-xs text-text-secondary sm:text-sm"
-          {...fade(0.28)}
-        >
-          {hero.availability}
-        </motion.p>
-
-        <motion.div className="mt-8 flex flex-wrap gap-3" {...fade(0.34)}>
-          <a
-            href={hero.primaryCta.href}
-            className="focus-ring inline-flex items-center gap-2 rounded-md bg-accent px-5 py-3 text-sm font-semibold text-bg transition hover:brightness-110"
-            onClick={() => openCaseStudy(hero.primaryCta.caseId)}
-          >
-            {hero.primaryCta.label}
-            <ArrowRight className="h-4 w-4" />
-          </a>
-          <a
-            href={hero.secondaryCta.href}
-            className="focus-ring inline-flex items-center gap-2 rounded-md border border-border bg-surface/80 px-5 py-3 text-sm font-medium text-text transition hover:border-accent/50 hover:bg-surface"
-          >
-            {hero.secondaryCta.label}
-          </a>
-        </motion.div>
       </div>
     </section>
   )
