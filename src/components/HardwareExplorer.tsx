@@ -164,7 +164,7 @@ export function HardwareExplorer() {
               <div className="overflow-hidden rounded-xl border border-border bg-[#0B1220]">
                 <div className="relative aspect-[16/9] w-full">
                   <img
-                    src="/illustrations/notebook-exploded.jpg"
+                    src={`${import.meta.env.BASE_URL}illustrations/notebook-exploded.jpg`}
                     alt="Generated photorealistic exploded-view notebook teardown with chassis, cooling, motherboard, memory, storage, wireless card, I/O and battery"
                     className="absolute inset-0 h-full w-full object-cover"
                     width={1280}
