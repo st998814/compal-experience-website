@@ -1,17 +1,7 @@
-import { motion, useReducedMotion } from 'motion/react'
 import { hero } from '../data/profile'
 
+/** Hero is readable immediately — no entrance wait. */
 export function Hero() {
-  const reduce = useReducedMotion()
-  const fade = (delay: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 18 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const },
-        }
-
   return (
     <section id="top" className="relative overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20">
       <div className="pointer-events-none absolute inset-0 circuit-bg opacity-70" aria-hidden />
@@ -21,21 +11,18 @@ export function Hero() {
       />
 
       <div className="relative mx-auto max-w-3xl px-4 sm:max-w-4xl sm:px-6">
-        <motion.h1
-          className="text-3xl font-semibold tracking-tight text-balance text-text sm:text-5xl sm:leading-[1.1]"
-          {...fade(0)}
-        >
+        <h1 className="text-3xl font-semibold tracking-tight text-balance text-text sm:text-5xl sm:leading-[1.1]">
           {hero.headline}
-        </motion.h1>
+        </h1>
 
-        <motion.ul className="mt-7 space-y-2.5" {...fade(0.1)}>
+        <ul className="mt-7 space-y-2.5">
           {hero.highlights.map((item) => (
             <li key={item} className="flex items-start gap-3 text-sm text-text sm:text-base">
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
               {item}
             </li>
           ))}
-        </motion.ul>
+        </ul>
       </div>
     </section>
   )

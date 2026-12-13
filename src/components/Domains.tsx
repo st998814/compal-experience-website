@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronDown } from 'lucide-react'
 import { experienceDomains } from '../data/domains'
@@ -8,10 +8,19 @@ import { Reveal } from './Reveal'
 
 export function Domains() {
   const [openId, setOpenId] = useState<string | null>(experienceDomains[0]?.id ?? null)
+  const [desktopStagger, setDesktopStagger] = useState(false)
   const reduce = useReducedMotion()
 
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const sync = () => setDesktopStagger(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
   return (
-    <section id="domains" className="scroll-mt-20 border-t border-border py-16 sm:py-24">
+    <section id="domains" className="scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           eyebrow="Section 03"
@@ -23,8 +32,9 @@ export function Domains() {
           {experienceDomains.map((domain, i) => {
             const Icon = domainIconMap[domain.id as keyof typeof domainIconMap]
             const open = openId === domain.id
+            const delay = desktopStagger && !reduce ? i * 0.05 : 0
             return (
-              <Reveal key={domain.id} delay={i * 0.05} y={14}>
+              <Reveal key={domain.id} delay={delay} y={12}>
                 <article
                   className={`panel-interactive rounded-xl border bg-surface/55 ${
                     open ? 'border-accent/45 panel-glow' : 'border-border'
@@ -59,7 +69,7 @@ export function Domains() {
                         initial={reduce ? false : { height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={reduce ? undefined : { height: 0, opacity: 0 }}
-                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                         className="overflow-hidden"
                       >
                         <div className="border-t border-border px-5 pb-5">

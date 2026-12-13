@@ -121,7 +121,13 @@ export function HardwareExplorer() {
   const mobileDetailRef = useRef<HTMLDivElement | null>(null)
   const outlineId = useId()
 
+  const selectionMounted = useRef(false)
+
   useEffect(() => {
+    if (!selectionMounted.current) {
+      selectionMounted.current = true
+      return
+    }
     if (typeof window === 'undefined') return
     if (window.matchMedia('(min-width: 1024px)').matches) return
     const el = titleRef.current ?? mobileDetailRef.current
@@ -132,7 +138,7 @@ export function HardwareExplorer() {
   const select = (id: string) => setActiveId(id)
 
   return (
-    <section id="hardware" className="section-wash scroll-mt-20 border-t border-border py-16 sm:py-24">
+    <section id="hardware" className="section-wash scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           eyebrow="Section 02"
@@ -140,106 +146,152 @@ export function HardwareExplorer() {
           description="Select a component to see what I tested, how I configured the system, and which tools I used."
         />
 
-        <Reveal delay={0.05}>
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start lg:gap-8">
-            {/* Image — always clear, stable size */}
-            <div className="overflow-hidden rounded-xl border border-border bg-[#0B1220]">
-              <div className="relative aspect-[16/9] w-full">
-                <img
-                  src="/illustrations/notebook-exploded.jpg"
-                  alt="Generated photorealistic exploded-view notebook teardown with chassis, cooling, motherboard, memory, storage, wireless card, I/O and battery"
-                  className="absolute inset-0 h-full w-full object-cover"
-                  width={1280}
-                  height={720}
-                  loading="lazy"
-                  decoding="async"
-                />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start lg:gap-8">
+          {/* Image + hotspots fade as one aligned group */}
+          <Reveal y={12}>
+            <div>
+              <div className="overflow-hidden rounded-xl border border-border bg-[#0B1220]">
+                <div className="relative aspect-[16/9] w-full">
+                  <img
+                    src="/illustrations/notebook-exploded.jpg"
+                    alt="Generated photorealistic exploded-view notebook teardown with chassis, cooling, motherboard, memory, storage, wireless card, I/O and battery"
+                    className="absolute inset-0 h-full w-full object-cover"
+                    width={1280}
+                    height={720}
+                    loading="lazy"
+                    decoding="async"
+                  />
 
-                {/* Selection + labels overlay (scales with image) */}
-                <svg
-                  className="absolute inset-0 h-full w-full"
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                >
-                  <defs>
-                    <filter id={`${outlineId}-glow`} x="-20%" y="-20%" width="140%" height="140%">
-                      <feGaussianBlur stdDeviation="0.35" result="b" />
-                      <feMerge>
-                        <feMergeNode in="b" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                  </defs>
+                  <svg
+                    className="absolute inset-0 h-full w-full"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    aria-hidden
+                  >
+                    <defs>
+                      <filter id={`${outlineId}-glow`} x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="0.35" result="b" />
+                        <feMerge>
+                          <feMergeNode in="b" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+
+                    {hardwareComponents.map((c) => {
+                      const m = hotspotMeta[c.id]
+                      if (!m) return null
+                      const selected = c.id === activeId
+                      return (
+                        <g key={`line-${c.id}`}>
+                          <line
+                            x1={m.x}
+                            y1={m.y}
+                            x2={m.lx}
+                            y2={m.ly}
+                            stroke={selected ? '#5EEAD4' : '#94A3B8'}
+                            strokeWidth={selected ? 0.35 : 0.25}
+                            vectorEffect="non-scaling-stroke"
+                            opacity={selected ? 0.95 : 0.55}
+                          />
+                        </g>
+                      )
+                    })}
+
+                    <AnimatePresence>
+                      {activeId && hotspotMeta[activeId] ? (
+                        <motion.polygon
+                          key={activeId}
+                          points={hotspotMeta[activeId].outline}
+                          fill="rgba(94,234,212,0.08)"
+                          stroke="#5EEAD4"
+                          strokeWidth={0.55}
+                          vectorEffect="non-scaling-stroke"
+                          filter={reduce ? undefined : `url(#${outlineId}-glow)`}
+                          initial={reduce ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={reduce ? undefined : { opacity: 0 }}
+                          transition={{ duration: reduce ? 0 : 0.2 }}
+                        />
+                      ) : null}
+                    </AnimatePresence>
+                  </svg>
 
                   {hardwareComponents.map((c) => {
                     const m = hotspotMeta[c.id]
                     if (!m) return null
                     const selected = c.id === activeId
                     return (
-                      <g key={`line-${c.id}`}>
-                        <line
-                          x1={m.x}
-                          y1={m.y}
-                          x2={m.lx}
-                          y2={m.ly}
-                          stroke={selected ? '#5EEAD4' : '#94A3B8'}
-                          strokeWidth={selected ? 0.35 : 0.25}
-                          vectorEffect="non-scaling-stroke"
-                          opacity={selected ? 0.95 : 0.55}
-                        />
-                      </g>
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`focus-ring absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none transition sm:text-[11px] ${
+                          selected
+                            ? 'border-accent bg-bg/90 text-accent'
+                            : 'border-border/80 bg-bg/75 text-text-secondary hover:border-accent/40 hover:text-text'
+                        }`}
+                        style={{ left: `${m.lx}%`, top: `${m.ly}%` }}
+                        aria-pressed={selected}
+                        aria-label={c.shortLabel}
+                        onClick={() => select(c.id)}
+                      >
+                        {c.shortLabel}
+                      </button>
                     )
                   })}
+                </div>
+              </div>
 
-                  <AnimatePresence>
-                    {activeId && hotspotMeta[activeId] ? (
-                      <motion.polygon
-                        key={activeId}
-                        points={hotspotMeta[activeId].outline}
-                        fill="rgba(94,234,212,0.08)"
-                        stroke="#5EEAD4"
-                        strokeWidth={0.55}
-                        vectorEffect="non-scaling-stroke"
-                        filter={reduce ? undefined : `url(#${outlineId}-glow)`}
-                        initial={reduce ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
+              <div className="mt-4 lg:hidden">
+                <div className="flex flex-wrap gap-2" role="listbox" aria-label="Notebook components">
+                  {hardwareComponents.map((c) => {
+                    const selected = c.id === activeId
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`focus-ring rounded-md border px-3 py-1.5 font-mono text-xs transition ${
+                          selected
+                            ? 'border-accent bg-accent/10 text-accent'
+                            : 'border-border text-text-secondary hover:border-accent/30 hover:text-text'
+                        }`}
+                        onClick={() => select(c.id)}
+                      >
+                        {c.shortLabel}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div
+                  ref={mobileDetailRef}
+                  className="mt-4 rounded-xl border border-border bg-surface p-4 panel-glow"
+                  aria-live="polite"
+                >
+                  <AnimatePresence mode="wait">
+                    {active ? (
+                      <motion.div
+                        key={active.id}
+                        initial={reduce ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
                         exit={reduce ? undefined : { opacity: 0 }}
-                        transition={{ duration: reduce ? 0 : 0.2 }}
-                      />
+                        transition={{ duration: 0.2 }}
+                      >
+                        <DetailPanel component={active} titleRef={titleRef} />
+                      </motion.div>
                     ) : null}
                   </AnimatePresence>
-                </svg>
-
-                {/* Named hotspot buttons */}
-                {hardwareComponents.map((c) => {
-                  const m = hotspotMeta[c.id]
-                  if (!m) return null
-                  const selected = c.id === activeId
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={`focus-ring absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none transition sm:text-[11px] ${
-                        selected
-                          ? 'border-accent bg-bg/90 text-accent'
-                          : 'border-border/80 bg-bg/75 text-text-secondary hover:border-accent/40 hover:text-text'
-                      }`}
-                      style={{ left: `${m.lx}%`, top: `${m.ly}%` }}
-                      aria-pressed={selected}
-                      aria-label={c.shortLabel}
-                      onClick={() => select(c.id)}
-                    >
-                      {c.shortLabel}
-                    </button>
-                  )
-                })}
+                </div>
               </div>
             </div>
+          </Reveal>
 
-            {/* Desktop detail panel */}
+          {/* Desktop detail — slight delay after image group */}
+          <Reveal delay={0.06} y={12} className="hidden lg:block">
             <div
-              className="hidden min-h-[22rem] rounded-xl border border-border bg-surface p-5 sm:p-6 lg:block panel-glow"
+              className="min-h-[22rem] rounded-xl border border-border bg-surface p-5 sm:p-6 panel-glow"
               aria-live="polite"
             >
               <AnimatePresence mode="wait">
@@ -256,53 +308,8 @@ export function HardwareExplorer() {
                 ) : null}
               </AnimatePresence>
             </div>
-          </div>
-
-          {/* Mobile: name buttons then detail */}
-          <div className="mt-4 lg:hidden">
-            <div className="flex flex-wrap gap-2" role="listbox" aria-label="Notebook components">
-              {hardwareComponents.map((c) => {
-                const selected = c.id === activeId
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    className={`focus-ring rounded-md border px-3 py-1.5 font-mono text-xs transition ${
-                      selected
-                        ? 'border-accent bg-accent/10 text-accent'
-                        : 'border-border text-text-secondary hover:border-accent/30 hover:text-text'
-                    }`}
-                    onClick={() => select(c.id)}
-                  >
-                    {c.shortLabel}
-                  </button>
-                )
-              })}
-            </div>
-
-            <div
-              ref={mobileDetailRef}
-              className="mt-4 rounded-xl border border-border bg-surface p-4 panel-glow"
-              aria-live="polite"
-            >
-              <AnimatePresence mode="wait">
-                {active ? (
-                  <motion.div
-                    key={active.id}
-                    initial={reduce ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduce ? undefined : { opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <DetailPanel component={active} titleRef={titleRef} />
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </div>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </div>
     </section>
   )
