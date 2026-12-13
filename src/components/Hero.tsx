@@ -4,7 +4,7 @@ import { Terminal } from 'lucide-react'
 import { hero, profile } from '../data/profile'
 import { useShell } from '../shell/ShellContext'
 
-/** GUI hero — mounted only after startx. */
+/** GUI hero — mounted only after `gui`. */
 export function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null)
   const reduce = useReducedMotion()

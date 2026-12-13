@@ -102,7 +102,7 @@ export function TerminalInput({ id, className = '', autoFocus, primary, inputRef
         }}
         onKeyDown={onKeyDown}
         className="focus-ring min-w-0 flex-1 rounded-sm border border-transparent bg-transparent px-1 py-1 text-text caret-accent outline-none placeholder:text-text-secondary/50 focus:border-accent/30"
-        placeholder="help · ls · cat pxe.md · startx"
+        placeholder="help · ls · cat pxe.md · gui"
         aria-label="Shell command"
       />
     </form>

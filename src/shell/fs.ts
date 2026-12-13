@@ -400,7 +400,7 @@ export const COMMAND_NAMES = [
   'experience',
   'cases',
   'clear',
-  'startx',
+  'gui',
   'exit',
 ] as const
 
@@ -417,7 +417,7 @@ export function tabComplete(input: string, cwd: DirId): string | null {
         'whoami',
         'help',
         'clear',
-        'startx',
+        'gui',
         'exit',
         'career',
         'experience',

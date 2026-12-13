@@ -117,7 +117,7 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
           textLine('  experience        Engineering experience summary'),
           textLine('  cases             List case studies and cat commands'),
           textLine('  clear             Clear the terminal screen'),
-          textLine('  startx            Launch the graphical portfolio'),
+          textLine('  gui               Launch the graphical portfolio'),
           textLine('  exit              Return to full-page CLI (from GUI terminal)'),
           textLine(''),
           textLine('Shortcuts (any directory)', 'accent'),
@@ -128,7 +128,7 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
           textLine('  ls'),
           textLine('  cat direction.md'),
           textLine('  inspect ssd'),
-          textLine('  startx'),
+          textLine('  gui'),
           textLine(''),
           textLine('Tip: Tab completes commands and paths. ↑/↓ recall history.', 'muted'),
         ],
@@ -266,14 +266,14 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
     case 'clear':
       return { lines: [], effects: { clear: true } }
 
-    case 'startx':
+    case 'gui':
       if (mode === 'gui') {
-        return { lines: [textLine('startx: graphical portfolio already running', 'muted')] }
+        return { lines: [textLine('gui: graphical portfolio already running', 'muted')] }
       }
       return {
         lines: [
-          textLine('Starting X…', 'muted'),
-          textLine('Graphical portfolio online. Open Terminal and type exit to return.', 'muted'),
+          textLine('Launching graphical portfolio…', 'muted'),
+          textLine('Open Terminal and type exit to return to CLI.', 'muted'),
         ],
         effects: { mode: 'gui' },
       }
@@ -282,7 +282,7 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
       if (mode === 'cli') {
         return {
           lines: [
-            textLine('exit: already in CLI. Type startx to launch the graphical portfolio.', 'muted'),
+            textLine('exit: already in CLI. Type gui to launch the graphical portfolio.', 'muted'),
           ],
         }
       }
@@ -305,4 +305,4 @@ export const PROMPT_USER = 'steven'
 export const PROMPT_HOST = 'portfolio'
 
 export const WELCOME_TIP =
-  'Type help for commands or startx to launch the graphical portfolio.'
+  'Type help for commands or gui to launch the graphical portfolio.'
