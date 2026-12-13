@@ -1,14 +1,11 @@
 import { useRef } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { Terminal } from 'lucide-react'
 import { hero, profile } from '../data/profile'
-import { useShell } from '../shell/ShellContext'
 
 /** GUI hero — mounted only after `gui`. */
 export function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null)
   const reduce = useReducedMotion()
-  const { setGuiTerminalOpen, focusInput } = useShell()
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end start'],
@@ -46,18 +43,6 @@ export function Hero() {
             </li>
           ))}
         </ul>
-
-        <button
-          type="button"
-          className="focus-ring mt-8 inline-flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2.5 font-mono text-sm text-accent"
-          onClick={() => {
-            setGuiTerminalOpen(true)
-            queueMicrotask(() => focusInput())
-          }}
-        >
-          <Terminal className="h-4 w-4" />
-          Open Terminal · exit to CLI
-        </button>
       </div>
     </section>
   )

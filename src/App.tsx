@@ -13,7 +13,7 @@ function GraphicalPortfolio() {
   return (
     <div className="relative min-h-screen bg-bg text-text">
       <div className="pointer-events-none fixed inset-0 circuit-bg opacity-40" aria-hidden />
-      <div className="relative pb-28 md:pb-24">
+        <div className="relative pb-16">
         <Nav />
         <main>
           <Hero />

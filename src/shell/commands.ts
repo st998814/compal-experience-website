@@ -273,7 +273,7 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
       return {
         lines: [
           textLine('Launching graphical portfolio…', 'muted'),
-          textLine('Open Terminal and type exit to return to CLI.', 'muted'),
+          textLine('Use the header Terminal control, then type exit to return to CLI.', 'muted'),
         ],
         effects: { mode: 'gui' },
       }
