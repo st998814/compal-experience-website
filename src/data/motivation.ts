@@ -1,19 +1,22 @@
 export const motivation = {
-  title: 'Motivation & Availability',
+  title: 'Career Direction',
   narrative: [
-    'The parts of the Compal role that stayed interesting were the combination of hardware and software, reproducing issues under controlled conditions, reading logs against timelines, and agreeing next steps with engineering teams.',
-    'I left Compal primarily to pursue postgraduate study overseas and to broaden my technical development. Data centre operations — especially AI infrastructure — is a natural progression of those same methods on larger, always-on systems.',
+    'At Compal Electronics, I worked on notebook system validation across hardware and software. I configured test systems, reproduced issues under controlled conditions, and used logs and cross-device comparisons to help isolate faults. I worked with engineering teams to document findings and agree on next steps.',
+    'After pursuing postgraduate study in information technology, I’m looking to bring that same approach to my next role. I’m particularly interested in work that combines hands-on troubleshooting with system reliability.',
   ],
-  develop: [
-    'Linux System Administration',
+  technicalInterests: [
+    'Linux Systems',
     'Server Hardware',
     'Networking',
+    'Infrastructure Reliability',
+  ],
+  openTo: [
+    'Systems Validation',
     'Infrastructure Operations',
-    'GPU Computing',
-    'AI Infrastructure',
+    'Technical Operations',
   ],
   availability: [
-    'Willing to relocate to Sydney',
+    'Willing to relocate',
     'Available to start immediately',
     'Comfortable with night shifts',
     'Flexible with rotating shifts, weekends and public holidays',
@@ -26,5 +29,5 @@ export const navItems = [
   { id: 'hardware', label: 'Hardware' },
   { id: 'domains', label: 'Domains' },
   { id: 'cases', label: 'Cases' },
-  { id: 'motivation', label: 'Motivation' },
+  { id: 'motivation', label: 'Career Direction' },
 ] as const

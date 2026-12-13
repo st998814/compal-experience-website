@@ -1,6 +1,5 @@
 import { Check } from 'lucide-react'
 import { motivation } from '../data/motivation'
-import { profile } from '../data/profile'
 import { SectionHeading } from './SectionHeading'
 import { Reveal } from './Reveal'
 
@@ -8,11 +7,7 @@ export function Motivation() {
   return (
     <section id="motivation" className="scroll-mt-20 border-t border-border py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading
-          eyebrow="Section 05"
-          title={motivation.title}
-          description={`Targeting ${profile.targetRole} at ${profile.targetCompany} (${profile.targetLocation}).`}
-        />
+        <SectionHeading eyebrow="Section 05" title={motivation.title} />
 
         <div className="grid gap-8 lg:grid-cols-2">
           <Reveal>
@@ -25,10 +20,26 @@ export function Motivation() {
 
               <div className="pt-2">
                 <h3 className="font-mono text-xs tracking-wider text-accent uppercase">
-                  Areas I want to develop
+                  Technical interests
                 </h3>
                 <ul className="mt-3 flex flex-wrap gap-2">
-                  {motivation.develop.map((item) => (
+                  {motivation.technicalInterests.map((item) => (
+                    <li
+                      key={item}
+                      className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-text transition hover:border-accent/35"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-2">
+                <h3 className="font-mono text-xs tracking-wider text-accent uppercase">
+                  Open to opportunities
+                </h3>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {motivation.openTo.map((item) => (
                     <li
                       key={item}
                       className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-text transition hover:border-accent/35"
