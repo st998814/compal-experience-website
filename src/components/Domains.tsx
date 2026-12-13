@@ -23,7 +23,7 @@ export function Domains() {
     <section id="domains" className="scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          eyebrow="Section 03"
+          eyebrow="Section 03 · ~/domains"
           title="Technical Experience Domains"
           description="Six areas of day-to-day engineering work in Compal DQA / FIT."
         />

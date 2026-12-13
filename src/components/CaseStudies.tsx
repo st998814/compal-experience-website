@@ -1,32 +1,21 @@
-import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { caseStudies } from '../data/cases'
+import { useShell } from '../shell/ShellContext'
 import { SectionHeading } from './SectionHeading'
 import { Reveal } from './Reveal'
 
 export function CaseStudies() {
-  const [activeId, setActiveId] = useState(caseStudies[0]?.id ?? 'pxe')
+  const { caseId: activeId, setCaseId } = useShell()
   const active = caseStudies.find((c) => c.id === activeId) ?? caseStudies[0]
   const reduce = useReducedMotion()
-
-  useEffect(() => {
-    const onSelect = (event: Event) => {
-      const detail = (event as CustomEvent<string>).detail
-      if (caseStudies.some((c) => c.id === detail)) {
-        setActiveId(detail)
-      }
-    }
-    window.addEventListener('select-case', onSelect)
-    return () => window.removeEventListener('select-case', onSelect)
-  }, [])
 
   return (
     <section id="cases" className="scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          eyebrow="Section 04"
+          eyebrow="Section 04 · ~/cases"
           title="Engineering Case Studies"
-          description="Four factual scenarios from Compal FIT work. Each summary opens on Problem, What I did, and Evidence / handoff — outcomes are stated only where records support them."
+          description="Four factual scenarios from Compal FIT work. Open with cat ~/cases/pxe.md or select a tab. Each summary covers Problem, What I did, and Evidence / handoff — outcomes only where records support them."
         />
 
         <Reveal y={10} delay={0.04}>
@@ -42,9 +31,10 @@ export function CaseStudies() {
                     ? 'border-accent bg-accent/10 text-accent panel-glow'
                     : 'border-border text-text-secondary hover:border-accent/30 hover:text-text'
                 }`}
-                onClick={() => setActiveId(c.id)}
+                onClick={() => setCaseId(c.id)}
               >
-                {c.title.replace(/^Case 0\d — /, '')}
+                <span className="font-mono text-[10px] text-accent/80">{c.id}.md</span>
+                <span className="mt-0.5 block">{c.title.replace(/^Case 0\d — /, '')}</span>
               </button>
             ))}
           </div>

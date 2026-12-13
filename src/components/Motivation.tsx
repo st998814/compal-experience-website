@@ -9,7 +9,7 @@ export function Motivation() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal y={10}>
           <div>
-            <SectionHeading animate={false} eyebrow="Section 05" title={motivation.title} />
+            <SectionHeading animate={false} eyebrow="Section 05 · ~/career" title={motivation.title} />
 
             <div className="grid gap-8 lg:grid-cols-2">
               <div className="space-y-4">

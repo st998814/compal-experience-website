@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react'
 import { navItems } from '../data/motivation'
+import { useShell } from '../shell/ShellContext'
 
 export function Nav() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const reduce = useReducedMotion()
+  const { locationHint, promptPath, runAction } = useShell()
   const { scrollYProgress } = useScroll()
-  // Light spring so the bar tracks scroll closely (including scroll-up).
   const scaleX = useSpring(scrollYProgress, {
     stiffness: reduce ? 500 : 320,
     damping: reduce ? 50 : 36,
@@ -31,17 +32,30 @@ export function Nav() {
       }`}
       aria-label="Primary"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="min-w-0 font-mono text-xs sm:text-sm">
+          <span className="text-text-secondary">loc </span>
+          <span className="text-accent">{locationHint}</span>
+          <span className="mx-2 text-border">·</span>
+          <span className="text-text-secondary">cwd </span>
+          <span className="text-text">{promptPath}</span>
+        </div>
+
         <div className="hidden items-center gap-1 md:flex">
-          {navItems.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className="focus-ring rounded-md px-3 py-2 text-sm text-text-secondary transition-colors hover:text-text"
-            >
-              {item.label}
-            </a>
-          ))}
+          {navItems.map((item) => {
+            const path =
+              item.id === 'motivation' ? '~/career' : (`~/${item.id}` as `~/${string}`)
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="focus-ring rounded-md px-3 py-2 font-mono text-xs text-text-secondary transition-colors hover:text-text"
+                onClick={() => runAction({ type: 'cd', path })}
+              >
+                {item.label}
+              </button>
+            )
+          })}
         </div>
 
         <button
@@ -59,21 +73,28 @@ export function Nav() {
       {open ? (
         <div id="mobile-nav" className="border-t border-border bg-bg md:hidden">
           <div className="mx-auto flex max-w-6xl flex-col px-4 py-3">
-            {navItems.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className="focus-ring rounded-md px-2 py-3 text-sm text-text-secondary hover:text-text"
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </a>
-            ))}
+            {navItems.map((item) => {
+              const path =
+                item.id === 'motivation' ? '~/career' : (`~/${item.id}` as `~/${string}`)
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="focus-ring rounded-md px-2 py-3 text-left font-mono text-sm text-text-secondary hover:text-text"
+                  onClick={() => {
+                    setOpen(false)
+                    runAction({ type: 'cd', path })
+                  }}
+                >
+                  {path}
+                  <span className="ml-2 text-text-secondary/70">{item.label}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
       ) : null}
 
-      {/* Reading progress — 2px teal, fills L→R with page scroll */}
       <motion.div
         className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent"
         style={{ scaleX: reduce ? scrollYProgress : scaleX }}

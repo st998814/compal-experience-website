@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { hardwareComponents } from '../data/hardware'
+import { useShell } from '../shell/ShellContext'
 import { SectionHeading } from './SectionHeading'
 import { Reveal } from './Reveal'
 
@@ -123,7 +124,7 @@ function DetailPanel({
 }
 
 export function HardwareExplorer() {
-  const [activeId, setActiveId] = useState(hardwareComponents[0]?.id ?? 'cpu-gpu')
+  const { hardwareId: activeId, setHardwareId } = useShell()
   const active = hardwareComponents.find((c) => c.id === activeId) ?? hardwareComponents[0]
   const reduce = useReducedMotion()
   const titleRef = useRef<HTMLHeadingElement | null>(null)
@@ -143,7 +144,7 @@ export function HardwareExplorer() {
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' })
   }, [activeId, reduce])
 
-  const select = (id: string) => setActiveId(id)
+  const select = (id: string) => setHardwareId(id)
 
   const meta = activeId ? hotspotMeta[activeId] : null
 
@@ -151,9 +152,9 @@ export function HardwareExplorer() {
     <section id="hardware" className="section-wash scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          eyebrow="Section 02"
+          eyebrow="Section 02 · ~/hardware"
           title="Notebook System Validation"
-          description="Select a component to see what I tested, how I configured the system, and which tools I used."
+          description="Select a component — or run inspect ssd in the shell — to see what I tested, how I configured the system, and which tools I used."
         />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start lg:gap-8">

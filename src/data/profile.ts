@@ -13,7 +13,7 @@ export const profile = {
 } as const
 
 export const hero = {
-  headline: 'System validation experience Profolio',
+  headline: 'Interactive engineering experience · Linux workstation UI',
   highlights: [
     'Compal Electronics · Software QA Engineer · DQA / FIT',
     '3+ years of system validation (March 2021 – June 2024)',
