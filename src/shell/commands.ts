@@ -3,6 +3,12 @@ import { hardwareComponents } from '../data/hardware'
 import {
   type DirId,
   type FsEntry,
+  careerShortcutBody,
+  casesShortcutBody,
+  cdTip,
+  experienceSummaryBody,
+  formatHardwareBody,
+  hardwareFilePath,
   listDir,
   pathOf,
   resolveCat,
@@ -87,19 +93,21 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
           textLine('  whoami            Profile summary'),
           textLine('  cat <file>        Print a portfolio file'),
           textLine('  inspect <part>    Print a notebook component brief'),
+          textLine('  career            Career Direction + Availability'),
+          textLine('  experience        Engineering experience summary'),
+          textLine('  cases             List case studies and cat commands'),
           textLine('  clear             Clear the terminal screen'),
           textLine('  startx            Launch the graphical portfolio'),
           textLine('  exit              Return to full-page CLI (from GUI terminal)'),
           textLine(''),
-          textLine('startx', 'accent'),
-          textLine('  Switches this tab to the graphical portfolio.'),
-          textLine('  Your CLI session (cwd, history, output) is kept.'),
-          textLine('  From the GUI, open Terminal and type exit to return.'),
+          textLine('Shortcuts (any directory)', 'accent'),
+          textLine('  career · experience · cases'),
           textLine(''),
           textLine('Examples', 'accent'),
+          textLine('  cd ~/career'),
           textLine('  ls'),
-          textLine('  cd cases'),
-          textLine('  cat pxe.md'),
+          textLine('  cat direction.md'),
+          textLine('  cat ~/domains/overview.md'),
           textLine('  inspect ssd'),
           textLine('  startx'),
           textLine(''),
@@ -124,13 +132,17 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
 
     case 'ls': {
       const result = listDir(cwd, arg || undefined)
-      if (!result.ok) return { lines: [textLine(result.error, 'error')] }
-      if (result.entries.length === 0) {
+      if (!result.ok) {
         return {
           lines: [
-            textLine('(empty)', 'muted'),
-            textLine('Try: cd ..', 'muted'),
+            textLine(result.error, 'error'),
+            textLine('Type ls to see available names in this directory.', 'muted'),
           ],
+        }
+      }
+      if (result.entries.length === 0) {
+        return {
+          lines: [textLine('(empty)', 'muted'), textLine('Try: cd ..', 'muted')],
         }
       }
       return { lines: entrySegments(result.entries) }
@@ -140,7 +152,7 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
       const result = resolveCd(cwd, arg || undefined)
       if (!result.ok) return { lines: [textLine(result.error, 'error')] }
       return {
-        lines: [],
+        lines: [textLine(cdTip(result.dir), 'muted')],
         effects: { cwd: result.dir },
       }
     }
@@ -150,20 +162,36 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
         return {
           lines: [
             textLine('cat: missing file operand', 'error'),
-            textLine('Try: cat ~/cases/pxe.md', 'muted'),
+            textLine('Type ls to see available files, then cat <file>.', 'muted'),
           ],
         }
       }
       const result = resolveCat(cwd, arg)
-      if (!result.ok) return { lines: [textLine(result.error, 'error')] }
+      if (!result.ok) {
+        return {
+          lines: [
+            textLine(result.error, 'error'),
+            textLine('Type ls to see available files.', 'muted'),
+          ],
+        }
+      }
       const lines: OutputSegment[][] = [
         textLine(result.path, 'accent'),
         ...result.body.map((line) => textLine(line)),
       ]
       const caseMatch = result.path.match(/\/cases\/([^.]+)\.md$/)
+      const hwMatch = result.path.match(/\/hardware\/([^/]+)\.md$/)
+      let hardwareId: string | undefined
+      if (hwMatch && hwMatch[1] !== 'overview') {
+        const resolved = resolveInspect(hwMatch[1])
+        if (resolved.ok) hardwareId = resolved.componentId
+      }
       return {
         lines,
-        effects: caseMatch ? { caseId: caseMatch[1] } : undefined,
+        effects: {
+          ...(caseMatch ? { caseId: caseMatch[1] } : {}),
+          ...(hardwareId ? { hardwareId } : {}),
+        },
       }
     }
 
@@ -181,22 +209,40 @@ export function runCommand(raw: string, cwd: DirId, mode: UiMode): CommandResult
       if (!result.ok) return { lines: [textLine(result.error, 'error')] }
       const part = hardwareComponents.find((c) => c.id === result.componentId)
       if (!part) return { lines: [textLine('inspect: component not found', 'error')] }
+      const path = hardwareFilePath(part.id)
+      // Same body as cat ~/hardware/<file>.md
       return {
         lines: [
-          textLine(`inspect ${part.shortLabel}`, 'accent'),
-          textLine(part.label),
-          textLine(''),
-          textLine(part.summary),
-          textLine(''),
-          textLine('What I did', 'accent'),
-          ...part.whatIDid.map((item) => textLine(`- ${item}`)),
-          textLine(''),
-          textLine('Tools & Technologies', 'accent'),
-          ...part.tools.map((t) => textLine(`- ${t}`)),
+          textLine(`${path}  (inspect ${part.shortLabel})`, 'accent'),
+          ...formatHardwareBody(part).map((line) => textLine(line)),
         ],
         effects: { hardwareId: part.id },
       }
     }
+
+    case 'career':
+      return {
+        lines: [
+          textLine('~/career  (shortcut)', 'accent'),
+          ...careerShortcutBody().map((line) => textLine(line)),
+        ],
+      }
+
+    case 'experience':
+      return {
+        lines: [
+          textLine('experience  (shortcut)', 'accent'),
+          ...experienceSummaryBody().map((line) => textLine(line)),
+        ],
+      }
+
+    case 'cases':
+      return {
+        lines: [
+          textLine('~/cases  (shortcut)', 'accent'),
+          ...casesShortcutBody().map((line) => textLine(line)),
+        ],
+      }
 
     case 'clear':
       return { lines: [], effects: { clear: true } }

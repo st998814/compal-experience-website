@@ -31,6 +31,17 @@ export const ROOT_DIRS: FsEntry[] = [
   { name: 'career/', kind: 'dir', path: '~/career' },
 ]
 
+/** Friendly CLI filenames for hardware components (same data as GUI / inspect). */
+const HARDWARE_FILE_NAMES: Record<string, string> = {
+  'cpu-gpu': 'cpu-gpu.md',
+  ram: 'ram.md',
+  ssd: 'ssd.md',
+  bios: 'bios.md',
+  network: 'wifi.md',
+  io: 'io.md',
+  power: 'power.md',
+}
+
 export const CASE_FILES: FsEntry[] = caseStudies.map((c) => ({
   name: `${c.id}.md`,
   kind: 'file' as const,
@@ -39,31 +50,38 @@ export const CASE_FILES: FsEntry[] = caseStudies.map((c) => ({
 }))
 
 export const HARDWARE_FILES: FsEntry[] = [
-  { name: 'README.md', kind: 'file', path: '~/hardware/README.md', fileId: 'hardware:readme' },
-  ...hardwareComponents.map((c) => ({
-    name: `${c.id}.md`,
-    kind: 'file' as const,
-    path: `~/hardware/${c.id}.md`,
-    fileId: `hardware:${c.id}`,
-  })),
+  { name: 'overview.md', kind: 'file', path: '~/hardware/overview.md', fileId: 'hardware:overview' },
+  ...hardwareComponents.map((c) => {
+    const name = HARDWARE_FILE_NAMES[c.id] ?? `${c.id}.md`
+    return {
+      name,
+      kind: 'file' as const,
+      path: `~/hardware/${name}`,
+      fileId: `hardware:${c.id}`,
+    }
+  }),
 ]
 
 export const DOMAIN_FILES: FsEntry[] = [
-  { name: 'README.md', kind: 'file', path: '~/domains/README.md', fileId: 'domain:readme' },
-  ...experienceDomains.map((d) => ({
-    name: `${d.id}.md`,
-    kind: 'file' as const,
-    path: `~/domains/${d.id}.md`,
-    fileId: `domain:${d.id}`,
-  })),
+  { name: 'overview.md', kind: 'file', path: '~/domains/overview.md', fileId: 'domain:overview' },
 ]
 
 export const CAREER_FILES: FsEntry[] = [
-  { name: 'about.md', kind: 'file', path: '~/career/about.md', fileId: 'career:about' },
   { name: 'direction.md', kind: 'file', path: '~/career/direction.md', fileId: 'career:direction' },
+  {
+    name: 'availability.md',
+    kind: 'file',
+    path: '~/career/availability.md',
+    fileId: 'career:availability',
+  },
 ]
 
-const ALL_FILES: FsEntry[] = [...CASE_FILES, ...HARDWARE_FILES, ...DOMAIN_FILES, ...CAREER_FILES]
+export const ALL_FILES: FsEntry[] = [
+  ...CASE_FILES,
+  ...HARDWARE_FILES,
+  ...DOMAIN_FILES,
+  ...CAREER_FILES,
+]
 
 function aliasKey(value: string) {
   return value
@@ -80,8 +98,9 @@ export const HARDWARE_ALIASES: Record<string, string> = Object.fromEntries(
       c.label,
       c.id.replace('-', ''),
       c.id.replace('-', '/'),
-    ]
-    if (c.id === 'network') keys.push('wifi', 'wi-fi', 'wlan')
+      HARDWARE_FILE_NAMES[c.id]?.replace(/\.md$/, ''),
+    ].filter(Boolean) as string[]
+    if (c.id === 'network') keys.push('wifi', 'wi-fi', 'wlan', 'network')
     if (c.id === 'cpu-gpu') keys.push('cpu', 'gpu', 'cpu/gpu')
     if (c.id === 'io') keys.push('i/o', 'ports')
     return keys.map((k) => [aliasKey(k), c.id] as const)
@@ -145,6 +164,14 @@ export function filesForDir(dir: DirId): FsEntry[] {
   }
 }
 
+/** Shared catalog for ls listings and Tab completion. */
+export function completionCandidates(cwd: DirId): string[] {
+  const names = filesForDir(cwd).map((f) => f.name)
+  const abs = ALL_FILES.map((f) => f.path)
+  const dirs = ['~', '..', '~/hardware', '~/domains', '~/cases', '~/career', 'hardware', 'domains', 'cases', 'career']
+  return [...new Set([...names, ...abs, ...dirs])]
+}
+
 export function listDir(cwd: DirId, target?: string): { ok: true; entries: FsEntry[] } | { ok: false; error: string } {
   if (!target) return { ok: true, entries: filesForDir(cwd) }
 
@@ -155,10 +182,20 @@ export function listDir(cwd: DirId, target?: string): { ok: true; entries: FsEnt
   if (abs === '~/domains') return { ok: true, entries: DOMAIN_FILES }
   if (abs === '~/career') return { ok: true, entries: CAREER_FILES }
 
-  const file = ALL_FILES.find((f) => f.path === abs || f.name === target || f.name === target.replace(/^\.\//, ''))
+  const file = findFile(cwd, target, abs)
   if (file) return { ok: true, entries: [file] }
 
   return { ok: false, error: `ls: cannot access '${target}': No such file or directory` }
+}
+
+function findFile(cwd: DirId, arg: string, abs?: string): FsEntry | undefined {
+  const resolved = abs ?? normalizePath(arg, cwd)
+  const bare = arg.replace(/^\.\//, '')
+  return (
+    ALL_FILES.find((f) => f.path === resolved) ||
+    ALL_FILES.find((f) => f.name === bare) ||
+    ALL_FILES.find((f) => f.path === `${pathOf(cwd)}/${bare}`)
+  )
 }
 
 export function resolveCd(
@@ -177,11 +214,8 @@ export function resolveCd(
   }
   const dir = dirFromPath(abs)
   if (!dir) return { ok: false, error: `cd: ${arg}: No such file or directory` }
-  // Exact dir paths only (not nested file paths mistaken as dirs beyond known roots)
   if (abs !== '~' && abs !== pathOf(dir)) {
-    // allow ~/cases/ with trailing feel — normalize already strips
     if (!['~/hardware', '~/domains', '~/cases', '~/career', '~'].includes(abs)) {
-      // if path is ~/cases/extra — invalid
       const depth = abs.replace(/^~\//, '').split('/')
       if (depth.length > 1) return { ok: false, error: `cd: ${arg}: No such file or directory` }
     }
@@ -195,18 +229,32 @@ export type CatResult =
 
 export function resolveCat(cwd: DirId, arg: string): CatResult {
   const abs = normalizePath(arg, cwd)
-  const file =
-    ALL_FILES.find((f) => f.path === abs) ||
-    ALL_FILES.find((f) => f.name === arg || f.name === arg.replace(/^\.\//, '')) ||
-    (cwd !== 'root'
-      ? ALL_FILES.find((f) => f.path === `${pathOf(cwd)}/${arg.replace(/^\.\//, '')}`)
-      : undefined)
+  const file = findFile(cwd, arg, abs)
 
   if (!file?.fileId) {
     return { ok: false, error: `cat: ${arg}: No such file or directory` }
   }
 
   return readFile(file)
+}
+
+export function hardwareFilePath(componentId: string): string {
+  const name = HARDWARE_FILE_NAMES[componentId] ?? `${componentId}.md`
+  return `~/hardware/${name}`
+}
+
+export function formatHardwareBody(part: (typeof hardwareComponents)[number]): string[] {
+  return [
+    part.label,
+    '',
+    part.summary,
+    '',
+    '## What I did',
+    ...part.whatIDid.map((item) => `- ${item}`),
+    '',
+    '## Tools & Technologies',
+    ...part.tools.map((t) => `- ${t}`),
+  ]
 }
 
 function readFile(file: FsEntry): CatResult {
@@ -233,7 +281,7 @@ function readFile(file: FsEntry): CatResult {
     return { ok: true, path: file.path, title: study.title, body }
   }
 
-  if (id === 'hardware:readme') {
+  if (id === 'hardware:overview') {
     return {
       ok: true,
       path: file.path,
@@ -241,10 +289,13 @@ function readFile(file: FsEntry): CatResult {
       body: [
         'Notebook System Validation',
         '',
-        'Component notes from Compal DQA / FIT work.',
-        'Use inspect <part> or cat <component>.md for details.',
+        'Component notes from Compal DQA / FIT notebook system validation.',
+        'Read a part with cat <file>.md or inspect <part> — both use the same content.',
         '',
-        ...hardwareComponents.map((c) => `- ${c.id}.md  ${c.shortLabel}`),
+        ...hardwareComponents.map((c) => {
+          const name = HARDWARE_FILE_NAMES[c.id] ?? `${c.id}.md`
+          return `- ${name}  ${c.shortLabel} — ${c.summary}`
+        }),
       ],
     }
   }
@@ -257,56 +308,24 @@ function readFile(file: FsEntry): CatResult {
       ok: true,
       path: file.path,
       title: part.label,
-      body: formatHardware(part),
+      body: formatHardwareBody(part),
     }
   }
 
-  if (id === 'domain:readme') {
-    return {
-      ok: true,
-      path: file.path,
-      title: 'Technical Experience Domains',
-      body: [
-        'Technical Experience Domains',
-        '',
-        'Six areas of day-to-day engineering work in Compal DQA / FIT.',
-        '',
-        ...experienceDomains.map((d) => `- ${d.id}.md  ${d.title}`),
-      ],
-    }
-  }
-
-  if (id.startsWith('domain:')) {
-    const did = id.slice('domain:'.length)
-    const domain = experienceDomains.find((d) => d.id === did)
-    if (!domain) return { ok: false, error: `cat: ${file.path}: No such file or directory` }
-    const body = [
-      domain.title,
+  if (id === 'domain:overview') {
+    const body: string[] = [
+      'Technical Experience Domains',
       '',
-      domain.summary,
+      'Six areas of day-to-day engineering work in Compal DQA / FIT.',
       '',
-      '## Details',
-      ...domain.details.map((item) => `- ${item}`),
     ]
-    if (domain.note) body.push('', `Note: ${domain.note}`)
-    return { ok: true, path: file.path, title: domain.title, body }
-  }
-
-  if (id === 'career:about') {
-    return {
-      ok: true,
-      path: file.path,
-      title: profile.name,
-      body: [
-        profile.name,
-        `${profile.position} · ${profile.company}`,
-        `${profile.department} / ${profile.team}`,
-        profile.period,
-        profile.education,
-        '',
-        ...hero.highlights.map((h) => `- ${h}`),
-      ],
+    for (const d of experienceDomains) {
+      body.push(`## ${d.title}`, d.summary, '')
+      body.push(...d.details.map((item) => `- ${item}`))
+      if (d.note) body.push('', `Note: ${d.note}`)
+      body.push('')
     }
+    return { ok: true, path: file.path, title: 'Technical Experience Domains', body }
   }
 
   if (id === 'career:direction') {
@@ -328,21 +347,20 @@ function readFile(file: FsEntry): CatResult {
     }
   }
 
-  return { ok: false, error: `cat: ${file.path}: No such file or directory` }
-}
+  if (id === 'career:availability') {
+    return {
+      ok: true,
+      path: file.path,
+      title: 'Availability',
+      body: [
+        'Availability',
+        '',
+        ...motivation.availability.map((i) => `- ${i}`),
+      ],
+    }
+  }
 
-function formatHardware(part: (typeof hardwareComponents)[number]): string[] {
-  return [
-    part.label,
-    '',
-    part.summary,
-    '',
-    '## What I did',
-    ...part.whatIDid.map((item) => `- ${item}`),
-    '',
-    '## Tools & Technologies',
-    ...part.tools.map((t) => `- ${t}`),
-  ]
+  return { ok: false, error: `cat: ${file.path}: No such file or directory` }
 }
 
 export function resolveInspect(arg: string): { ok: true; componentId: string } | { ok: false; error: string } {
@@ -355,6 +373,21 @@ export function resolveInspect(arg: string): { ok: true; componentId: string } |
   return { ok: true, componentId: id }
 }
 
+export function cdTip(dir: DirId): string {
+  switch (dir) {
+    case 'career':
+      return 'Tip: type ls to list files, or cat direction.md to read my career direction.'
+    case 'domains':
+      return 'Tip: type ls to list files, or cat overview.md to read all six engineering domains.'
+    case 'cases':
+      return 'Tip: type ls to list files, or cat pxe.md to read a case study.'
+    case 'hardware':
+      return 'Tip: type ls to list files, or cat overview.md / inspect ssd for component notes.'
+    case 'root':
+      return 'Tip: type ls to list directories, or career / experience / cases for shortcuts.'
+  }
+}
+
 export const COMMAND_NAMES = [
   'help',
   'ls',
@@ -363,6 +396,9 @@ export const COMMAND_NAMES = [
   'whoami',
   'cat',
   'inspect',
+  'career',
+  'experience',
+  'cases',
   'clear',
   'startx',
   'exit',
@@ -376,7 +412,17 @@ export function tabComplete(input: string, cwd: DirId): string | null {
     const partial = parts[0] ?? ''
     const matches = COMMAND_NAMES.filter((c) => c.startsWith(partial))
     if (matches.length === 1) {
-      const alone = new Set(['pwd', 'whoami', 'help', 'clear', 'startx', 'exit'])
+      const alone = new Set([
+        'pwd',
+        'whoami',
+        'help',
+        'clear',
+        'startx',
+        'exit',
+        'career',
+        'experience',
+        'cases',
+      ])
       return matches[0] + (alone.has(matches[0]) ? '' : ' ')
     }
     return null
@@ -387,21 +433,8 @@ export function tabComplete(input: string, cwd: DirId): string | null {
   const prefix = endsWithSpace ? input : input.slice(0, input.length - partial.length)
 
   if (cmd === 'cd' || cmd === 'ls' || cmd === 'cat') {
-    const candidates: string[] = ['~', '..']
-    if (cwd === 'root' || partial.startsWith('~') || partial.startsWith('/')) {
-      candidates.push(
-        '~/hardware',
-        '~/domains',
-        '~/cases',
-        '~/career',
-        ...ALL_FILES.map((f) => f.path),
-      )
-    }
-    if (cwd === 'root') candidates.push('hardware', 'domains', 'cases', 'career')
-    candidates.push(...filesForDir(cwd).map((f) => f.name))
-
-    const uniq = [...new Set(candidates)]
-    const matches = uniq.filter((c) => c.startsWith(partial))
+    const candidates = completionCandidates(cwd)
+    const matches = candidates.filter((c) => c.startsWith(partial))
     if (matches.length === 1) return prefix + matches[0]
     return null
   }
@@ -410,11 +443,59 @@ export function tabComplete(input: string, cwd: DirId): string | null {
     const names = hardwareComponents.flatMap((c) => [
       aliasKey(c.shortLabel),
       c.id,
+      HARDWARE_FILE_NAMES[c.id]?.replace(/\.md$/, '') ?? '',
     ])
-    const matches = [...new Set(names)].filter((c) => c.startsWith(aliasKey(partial)))
+    const matches = [...new Set(names.filter(Boolean))].filter((c) =>
+      c.startsWith(aliasKey(partial)),
+    )
     if (matches.length === 1) return prefix + matches[0]
     return null
   }
 
   return null
+}
+
+/** Shortcut: engineering experience summary from shared profile + domains data. */
+export function experienceSummaryBody(): string[] {
+  const body: string[] = [
+    'Engineering experience summary',
+    '',
+    `${profile.name} · ${profile.position}, ${profile.company}`,
+    `${profile.department} / ${profile.team} · ${profile.period}`,
+    profile.education,
+    '',
+    ...hero.highlights.map((h) => `- ${h}`),
+    '',
+    'Domains',
+    ...experienceDomains.map((d) => `- ${d.title}: ${d.summary}`),
+  ]
+  return body
+}
+
+export function careerShortcutBody(): string[] {
+  return [
+    motivation.title,
+    '',
+    ...motivation.narrative,
+    '',
+    '## Technical interests',
+    ...motivation.technicalInterests.map((i) => `- ${i}`),
+    '',
+    '## Open to',
+    ...motivation.openTo.map((i) => `- ${i}`),
+    '',
+    '## Availability',
+    ...motivation.availability.map((i) => `- ${i}`),
+  ]
+}
+
+export function casesShortcutBody(): string[] {
+  return [
+    'Engineering Case Studies',
+    '',
+    'Valid cat commands:',
+    ...caseStudies.map((c) => `- cat ~/cases/${c.id}.md  — ${c.title}`),
+    '',
+    'From ~/cases you can also use: cat pxe.md',
+  ]
 }
