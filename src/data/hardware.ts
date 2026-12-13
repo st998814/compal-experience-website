@@ -2,9 +2,9 @@ export type HardwareComponent = {
   id: string
   label: string
   shortLabel: string
-  experience: string
-  technologies: string[]
-  responsibilities: string[]
+  summary: string
+  whatIDid: string[]
+  tools: string[]
 }
 
 export const hardwareComponents: HardwareComponent[] = [
@@ -12,91 +12,91 @@ export const hardwareComponents: HardwareComponent[] = [
     id: 'cpu-gpu',
     label: 'CPU / GPU',
     shortLabel: 'CPU/GPU',
-    experience:
-      'Validated system stability and CPU/GPU behaviour under functional and stress workloads as part of notebook system-level testing.',
-    technologies: ['WinPVT', 'Stability / stress suites', 'Performance observation'],
-    responsibilities: [
-      'Executed stability and performance-related test cases',
-      'Observed thermal and power-state behaviour during long-duration runs',
-      'Recorded failure symptoms with configuration context for engineering follow-up',
+    summary:
+      'Validated system stability and CPU/GPU behaviour under functional and stress workloads.',
+    whatIDid: [
+      'I ran stability and performance-related test cases on prepared units.',
+      'I watched thermal and power-state behaviour during long-duration runs.',
+      'I recorded failure symptoms with configuration context for engineering follow-up.',
     ],
+    tools: ['WinPVT', 'Stability / stress suites', 'Performance observation'],
   },
   {
     id: 'ram',
     label: 'RAM',
     shortLabel: 'RAM',
-    experience:
-      'Managed different hardware configurations, replaced RAM modules and performed cross-validation to isolate potential hardware-related failures.',
-    technologies: ['Module swap', 'Configuration baselines', 'Multi-unit comparison'],
-    responsibilities: [
-      'Disassembled and reassembled notebooks for RAM changes',
-      'Verified post-change hardware recognition and boot behaviour',
-      'Kept comparable configurations across test units for reproducible results',
+    summary:
+      'Managed RAM configurations across units and cross-validated to isolate hardware-related failures.',
+    whatIDid: [
+      'I disassembled and reassembled notebooks to swap RAM modules.',
+      'I verified hardware recognition and boot behaviour after each change.',
+      'I kept comparable configurations across units for reproducible results.',
     ],
+    tools: ['Module swap', 'Configuration baselines', 'Multi-unit comparison'],
   },
   {
     id: 'ssd',
     label: 'SSD',
     shortLabel: 'SSD',
-    experience:
-      'Swapped SSDs across test units, redeployed images and cross-checked behaviour to isolate storage-related versus software-related issues.',
-    technologies: ['Drive replacement', 'Image redeployment', 'Boot path validation'],
-    responsibilities: [
-      'Prepared storage configurations for provisioning workflows',
-      'Validated boot and imaging after hardware changes',
-      'Documented unit and version differences when isolating failures',
+    summary:
+      'Swapped SSDs, redeployed images and cross-checked behaviour to isolate storage versus software issues.',
+    whatIDid: [
+      'I prepared storage configurations for provisioning workflows.',
+      'I validated boot and imaging after hardware changes.',
+      'I documented unit and version differences when isolating failures.',
     ],
+    tools: ['Drive replacement', 'Image redeployment', 'Boot path validation'],
   },
   {
     id: 'bios',
-    label: 'BIOS / UEFI',
+    label: 'BIOS',
     shortLabel: 'BIOS',
-    experience:
-      'Performed BIOS flashing, firmware configuration, version comparisons, pre-release validation and regression testing.',
-    technologies: ['BIOS flash tools', 'UEFI setup', 'Release matrices'],
-    responsibilities: [
-      'Flashed specified BIOS builds for pre-release validation',
-      'Adjusted UEFI boot options for network and local boot paths',
-      'Retested known issues and related features after firmware updates',
+    summary:
+      'Flashed BIOS builds, configured UEFI options and ran pre-release validation with regression checks.',
+    whatIDid: [
+      'I flashed specified BIOS builds for pre-release validation.',
+      'I adjusted UEFI boot options for network and local boot paths.',
+      'I retested known issues and related features after firmware updates.',
     ],
+    tools: ['BIOS flash tools', 'UEFI setup', 'Release matrices'],
   },
   {
     id: 'network',
-    label: 'Network Interface',
-    shortLabel: 'NIC',
-    experience:
-      'Validated LAN and WLAN connectivity, IPv4/IPv6 PXE network boot and Wi-Fi behaviour across multiple test units.',
-    technologies: ['PXE / Network Boot', 'LAN / WLAN', 'IPv4 / IPv6 NIC options'],
-    responsibilities: [
-      'Confirmed NIC and UEFI network-boot options before provisioning',
-      'Validated wired and wireless connectivity under controlled conditions',
-      'Cross-checked connect/reconnect behaviour across several units',
+    label: 'Wi‑Fi',
+    shortLabel: 'Wi‑Fi',
+    summary:
+      'Validated WLAN connectivity, PXE-related NIC options and Wi‑Fi behaviour across multiple units.',
+    whatIDid: [
+      'I confirmed NIC and UEFI network-boot options before provisioning.',
+      'I validated wireless connectivity under controlled AP conditions.',
+      'I cross-checked connect and reconnect behaviour across several units.',
     ],
+    tools: ['PXE / Network Boot', 'LAN / WLAN', 'IPv4 / IPv6 NIC options'],
   },
   {
     id: 'io',
-    label: 'External I/O',
+    label: 'I/O',
     shortLabel: 'I/O',
-    experience:
-      'Validated peripheral and docking-station behaviour, including device and port functionality after restart or resume from standby and hibernation.',
-    technologies: ['Docking stations', 'USB / display ports', 'Peripheral checks'],
-    responsibilities: [
-      'Ran compatibility and functional checks on external interfaces',
-      'Verified device behaviour following power-state transitions',
-      'Captured reproduction steps when ports or peripherals misbehaved',
+    summary:
+      'Validated ports, peripherals and docking behaviour after restart and power-state transitions.',
+    whatIDid: [
+      'I ran compatibility and functional checks on external interfaces.',
+      'I verified device behaviour after resume from standby and hibernation.',
+      'I captured reproduction steps when ports or peripherals misbehaved.',
     ],
+    tools: ['Docking stations', 'USB / display ports', 'Peripheral checks'],
   },
   {
     id: 'power',
-    label: 'Power Management',
+    label: 'Power',
     shortLabel: 'Power',
-    experience:
-      'Validated ACPI S3 sleep, S4 hibernation, Modern Standby, system restart and device functionality following power-state transitions.',
-    technologies: ['ACPI S3 / S4', 'Modern Standby', 'Power diagnostic events'],
-    responsibilities: [
-      'Executed sleep, hibernation and Modern Standby test cases',
-      'Compared power diagnostic timelines (Sleep, Active, Bugcheck) with observed issues',
-      'Confirmed device and port behaviour after resume and restart',
+    summary:
+      'Validated ACPI S3/S4, Modern Standby, restart and device behaviour after power-state transitions.',
+    whatIDid: [
+      'I executed sleep, hibernation and Modern Standby test cases.',
+      'I compared power diagnostic timelines with observed issues.',
+      'I confirmed device and port behaviour after resume and restart.',
     ],
+    tools: ['ACPI S3 / S4', 'Modern Standby', 'Power diagnostic events'],
   },
 ]
