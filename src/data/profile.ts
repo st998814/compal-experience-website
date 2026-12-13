@@ -13,22 +13,26 @@ export const profile = {
 } as const
 
 export const hero = {
-  headline: 'From System Validation to AI Infrastructure.',
+  headline: 'System validation experience for data centre operations.',
+  positioning:
+    'Portfolio prepared for the Data Center Operations Engineer role at Ezisight Australia (Pemulwuy, Sydney).',
   supporting:
-    'Over three years of hands-on engineering experience in hardware and software integration, system deployment, functional validation and technical troubleshooting.',
+    'Steven Wang — Software QA Engineer at Compal Electronics with 3+ years of system-level validation on notebook platforms. Day-to-day work covered PXE / WinPE image deployment, hardware configuration validation, and cross-unit fault isolation.',
   highlights: [
-    '3+ Years of Professional Engineering Experience',
-    'DQA / FIT Engineering Team',
-    'Master of Information Technology',
+    'Compal Electronics · Software QA Engineer · DQA / FIT',
+    '3+ years of system validation (March 2021 – June 2024)',
+    'Master of Information Technology, Adelaide University',
   ],
-  primaryCta: { label: 'Explore My Experience', href: '#hardware' },
-  secondaryCta: { label: 'View Engineering Workflows', href: '#workflow' },
+  availability:
+    'Available immediately · Willing to relocate to Sydney · Open to shift work',
+  primaryCta: { label: 'View PXE Provisioning Case Study', href: '#cases', caseId: 'pxe' },
+  secondaryCta: { label: 'Explore Hardware', href: '#hardware' },
 } as const
 
 export const closing = {
   headline: 'Built on Engineering Experience. Ready for Infrastructure Operations.',
   summary:
-    'Three years of system-level validation at Compal Electronics built disciplined habits around configuration control, provisioning, fault isolation and engineering collaboration. Those habits transfer directly to data centre operations — and I am ready to apply them in AI infrastructure.',
+    'Three years of system-level validation at Compal Electronics built disciplined habits around configuration control, provisioning, fault isolation and engineering collaboration. Those habits transfer to data centre operations — and I am ready to apply them at Ezisight.',
 } as const
 
 export const footerDisclosure =
