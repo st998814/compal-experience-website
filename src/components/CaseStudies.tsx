@@ -24,7 +24,7 @@ export function CaseStudies() {
     <section id="cases" className="scroll-mt-24 border-t border-border py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          eyebrow="Section 05"
+          eyebrow="Section 04"
           title="Engineering Case Studies"
           description="Four factual scenarios from Compal FIT work. Each summary opens on Problem, What I did, and Evidence / handoff — outcomes are stated only where records support them."
         />

@@ -25,8 +25,6 @@ export const motivation = {
 export const navItems = [
   { id: 'hardware', label: 'Hardware' },
   { id: 'domains', label: 'Domains' },
-  { id: 'workflow', label: 'Workflow' },
   { id: 'cases', label: 'Cases' },
-  { id: 'translation', label: 'Translation' },
   { id: 'motivation', label: 'Motivation' },
 ] as const

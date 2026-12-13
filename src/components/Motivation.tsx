@@ -9,7 +9,7 @@ export function Motivation() {
     <section id="motivation" className="scroll-mt-20 border-t border-border py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          eyebrow="Section 07"
+          eyebrow="Section 05"
           title={motivation.title}
           description={`Targeting ${profile.targetRole} at ${profile.targetCompany} (${profile.targetLocation}).`}
         />

@@ -16,7 +16,7 @@ export function Closing() {
               className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent"
               aria-hidden
             />
-            <p className="font-mono text-xs tracking-[0.18em] text-accent uppercase">Section 08</p>
+            <p className="font-mono text-xs tracking-[0.18em] text-accent uppercase">Section 06</p>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight text-balance text-text sm:text-4xl">
               {closing.headline}
             </h2>
