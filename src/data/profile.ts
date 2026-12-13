@@ -14,8 +14,6 @@ export const profile = {
 
 export const hero = {
   headline: 'System validation experience Profolio',
-  positioning:
-    'Portfolio prepared for the Data Center Operations Engineer role at Ezisight Australia (Pemulwuy, Sydney).',
   highlights: [
     'Compal Electronics · Software QA Engineer · DQA / FIT',
     '3+ years of system validation (March 2021 – June 2024)',
